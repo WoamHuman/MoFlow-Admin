@@ -1,0 +1,29 @@
+# MoFlow-Admin
+
+MoFlow 的**后台皮肤**独立仓库。内容就是 Typecho 站点根目录下的 `admin/`：整目录替换，没有别的文件。
+
+- 前台主题、安装说明与完整改动记录：[WoamHuman/MoFlow](https://github.com/WoamHuman/MoFlow)
+- 演示站：<https://demo.baicat.me>
+- 版本：2.9.11（基于 BooAdmin 1.3.8 改写）
+
+## 安装
+
+```bash
+# 在站点根目录，先备份
+mv admin admin.orig
+# 再把本仓库的 admin/ 复制到站点根目录
+```
+
+只适用于 **Typecho 1.3.0**。皮肤是整目录替换，升级 Typecho 核心或安装依赖 `admin/` 的插件时，需要把改动重新合并到新的 `admin/`，不要直接覆盖。
+
+## 上游与许可
+
+- 基于 [little-gt/BooAdmin](https://github.com/little-gt/BooAdmin) 1.3.8（GPL-3.0）改写，视觉体系、移动端布局、编辑器交互与列表组件均做过调整，仍属衍生作品。
+- 整体按 **GPL-3.0** 分发，全文见 [LICENSE](LICENSE)。
+- `admin/common.php` 中：`BOOADMIN_VERSION` 保留上游 `1.3.8` 作为合并基线；`MOFLOW_ADMIN_VERSION` 为本项目版本，用于界面显示与静态资源 `?v=`。
+
+## 外部资源
+
+后台需要 `cdn.garfieldtom.cool`（Font Awesome 7.2.0、ECharts 5.5.0）、`cdn.jsdelivr.net`（KaTeX 0.16.38）与 `fonts.googleapis.com`。服务器访问不到时，把资源放本地并替换 `header.php`、`editor-js.php`、`preview.php` 里的地址前缀。
+
+改动明细见主仓库的 [CHANGELOG](https://github.com/WoamHuman/MoFlow/blob/main/CHANGELOG.md)。

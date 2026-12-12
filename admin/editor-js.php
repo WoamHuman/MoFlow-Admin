@@ -1,0 +1,900 @@
+<?php if(!defined('__TYPECHO_ADMIN__')) exit; ?>
+<?php $content = !empty($post) ? $post : $page; ?>
+<script>
+// ========================================
+// 编辑器：正文文本域通用事件（Markdown 与非 Markdown 模式共用）
+// ========================================
+(function () {
+    $('#text').on('change', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }).on('input', function () {
+        $(this).parents('form').trigger('write');
+    });
+})();
+</script>
+<script>
+// ========================================
+// 撰写/创建页：正文随内容长高（手机）、抓手触屏拖拽、专注全屏
+// ========================================
+(function () {
+    function ready (fn) {
+        if (document.readyState !== 'loading') {
+            fn();
+        } else {
+            document.addEventListener('DOMContentLoaded', fn);
+        }
+    }
+
+    ready(function () {
+        var ta = document.getElementById('text');
+        var shell = ta ? ta.closest('.moflow-editor-shell') : null;
+
+        if (!ta || !shell) {
+            return;
+        }
+
+        var root = document.documentElement;
+        var narrow = window.matchMedia('(max-width: 767px)');
+        var zen = false;
+        var MIN_HEIGHT = 320;
+        // 桌面沿用模板写在 textarea 内联样式里的 editorSize；模板没写时退回计算高度
+        var DESKTOP_HEIGHT = parseInt(ta.style.height, 10)
+            || Math.round(parseFloat(getComputedStyle(ta).height)) || 350;
+        // 用户拖过抓手后记住那个高度：0 表示没手动定过，
+        // 一旦定过就不再自动增高，进出全屏也回到这个高度
+        var userHeight = 0;
+
+        // ------------------------------------------------------------------
+        // 主题变量在 CSS 里，文案在这里；提示文字统一走 aria-label + title
+        // ------------------------------------------------------------------
+        var TEXT_ZEN = '<?php _e('全屏编辑'); ?>';
+        var TEXT_EXIT = '<?php _e('退出全屏'); ?>';
+
+        // ------------------------------------------------------------------
+        // 1. 正文自动增高：只在窄屏、且用户没有手动拖过高度时生效。
+        //    高度写进内联 style，CSS 里 overflow-y 一起关掉（html.moflow-autogrow），
+        //    整页只剩一层滚动。
+        // ------------------------------------------------------------------
+        function grow () {
+            // 上游 fullscreen（若有路径进入）自己管高度，这里不抢；
+            // 用户拖过抓手后也不再自动增高
+            var useGrow = narrow.matches && !zen && !userHeight
+                && !document.body.classList.contains('fullscreen');
+
+            root.classList.toggle('moflow-autogrow', useGrow);
+
+            if (!useGrow) {
+                return;
+            }
+
+            // 先还原成 auto 再量，否则 scrollHeight 不会超过当前高度
+            ta.style.height = 'auto';
+            ta.style.height = Math.max(ta.scrollHeight, MIN_HEIGHT) + 'px';
+        }
+
+        ta.addEventListener('input', grow);
+        if (typeof narrow.addEventListener === 'function') {
+            narrow.addEventListener('change', onViewportChange);
+        } else if (typeof narrow.addListener === 'function') {
+            narrow.addListener(onViewportChange);
+        }
+
+        // ------------------------------------------------------------------
+        // 2. 抓手：Typecho 自带的 resizeable 只绑了 mousedown/mousemove，
+        //    触屏拖不动（看起来像个摆设）。这里补 pointer 拖拽；
+        //    拖过之后关掉自动增高，高度交回用户。
+        // ------------------------------------------------------------------
+        var handle = ta.parentElement ? ta.parentElement.querySelector('.resize') : null;
+
+        if (handle) {
+            var dragging = false;
+            var startY = 0;
+            var startH = 0;
+
+            handle.addEventListener('pointerdown', function (e) {
+                // 鼠标沿用 Typecho 原实现，避免两套逻辑同时改高度
+                if (e.pointerType === 'mouse') {
+                    return;
+                }
+                e.preventDefault();
+                dragging = true;
+                startY = e.clientY;
+                startH = ta.offsetHeight;
+                if (handle.setPointerCapture) {
+                    handle.setPointerCapture(e.pointerId);
+                }
+            });
+
+            handle.addEventListener('pointermove', function (e) {
+                if (!dragging) {
+                    return;
+                }
+                var next = Math.max(100, startH + (e.clientY - startY));
+                ta.style.height = next + 'px';
+            });
+
+            function endDrag (e) {
+                if (!dragging) {
+                    return;
+                }
+                dragging = false;
+                if (handle.releasePointerCapture && e.pointerId !== undefined) {
+                    try {
+                        handle.releasePointerCapture(e.pointerId);
+                    } catch (err) {}
+                }
+                // 手动定过高：记住这个高度，不再随内容重算，恢复内滚
+                userHeight = ta.offsetHeight;
+                root.classList.remove('moflow-autogrow');
+                ta.style.overflowY = 'auto';
+            }
+
+            handle.addEventListener('pointerup', endDrag);
+            handle.addEventListener('pointercancel', endDrag);
+        }
+
+        // ------------------------------------------------------------------
+        // 3. 专注全屏：只把「快捷工具 + 正文」铺满视口（标题与固定链接在全屏里隐藏）。
+        //    开关挂在「撰写 / 预览」旁边，与其它工具同一行。
+        // ------------------------------------------------------------------
+        var btn = document.createElement('a');
+
+        btn.href = '#';
+        btn.setAttribute('role', 'button');
+        btn.className = 'moflow-zen-toggle';
+        btn.setAttribute('aria-label', TEXT_ZEN);
+        btn.title = TEXT_ZEN;
+        btn.innerHTML = '<i class="fas fa-expand" aria-hidden="true"></i>';
+
+        // 工具栏按钮行由 pagedown 在 initMarkdown() 里创建，本脚本的 ready 回调
+        // 先于它执行，所以先试一次、没有就轮询。按钮插在原「全屏」按钮那一格
+        // （它的 li 已由 CSS 隐藏），7 列网格仍保持两行满格；找不到按钮行才退到外层。
+        function mountBtn (tries) {
+            if (document.querySelector('#wmd-button-bar .moflow-zen-toggle')) {
+                return;
+            }
+
+            var row = document.querySelector('#wmd-button-bar .wmd-button-row');
+
+            if (row) {
+                var native = document.getElementById('wmd-fullscreen-button');
+
+                if (native && native.parentElement === row) {
+                    row.insertBefore(btn, native);
+                } else {
+                    row.appendChild(btn);
+                }
+                return;
+            }
+
+            if ((tries || 0) < 40) {
+                setTimeout(function () { mountBtn((tries || 0) + 1); }, 50);
+                return;
+            }
+
+            var bar = document.getElementById('wmd-button-bar');
+
+            if (bar) {
+                bar.appendChild(btn);
+            }
+        }
+
+        function setZen (on) {
+            if (zen === on) {
+                return;
+            }
+
+            zen = on;
+            document.body.classList.toggle('moflow-zen', on);
+            btn.innerHTML = '<i class="fas ' + (on ? 'fa-compress' : 'fa-expand') + '" aria-hidden="true"></i>';
+            btn.title = on ? TEXT_EXIT : TEXT_ZEN;
+            btn.setAttribute('aria-label', btn.title);
+
+            if (on) {
+                // 全屏里高度由 CSS 接管（min-height 铺满），先把内联高度清掉
+                ta.style.height = '';
+                ta.style.overflowY = '';
+                if (typeof ta.focus === 'function') {
+                    ta.focus();
+                }
+            } else if (userHeight) {
+                // 用户拖过抓手：回到他自己定的高度，不再按内容重算
+                ta.style.height = userHeight + 'px';
+                ta.style.overflowY = 'auto';
+                root.classList.remove('moflow-autogrow');
+            } else {
+                // 退出全屏：窄屏按内容重算，桌面回到 editorSize
+                onViewportChange();
+            }
+        }
+
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            setZen(!zen);
+        });
+
+        // pagedown 把 Ctrl+J 绑成上游 fullscreen，那套机制与 zen 并存会互相覆盖。
+        // 全屏入口既然统一到 zen，快捷键也改接；document 捕获阶段先于 textarea 上的绑定。
+        document.addEventListener('keydown', function (e) {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) {
+                return;
+            }
+
+            if (String(e.key || '').toLowerCase() !== 'j') {
+                return;
+            }
+
+            if (!zen && !shell.contains(e.target)) {
+                return;
+            }
+
+            e.preventDefault();
+            e.stopPropagation();
+            setZen(!zen);
+        }, true);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.defaultPrevented) {
+                return;
+            }
+
+            if (e.key !== 'Escape' && e.key !== 'Esc') {
+                return;
+            }
+
+            if (zen) {
+                // 弹层（关于 / 确认框）开着时，Esc 归弹层，别把全屏一起退掉
+                if (document.querySelector('.booadmin-copyright-popup.show, .wmd-prompt-dialog')) {
+                    return;
+                }
+
+                e.preventDefault();
+                setZen(false);
+                return;
+            }
+
+            // 兜底：若还有路径进了上游 fullscreen，用它的退出按钮收场，
+            // 否则会停在「有 .fullscreen 没有 zen」的残缺布局里
+            if (document.body.classList.contains('fullscreen')) {
+                var exitBtn = document.getElementById('wmd-exit-fullscreen-button');
+
+                if (exitBtn) {
+                    exitBtn.click();
+                }
+            }
+        });
+
+        mountBtn(0);
+
+        // 初始高度：窄屏按内容算，桌面用模板给的 editorSize
+        // （function 声明会提升，上面 addEventListener 里可以直接引用）
+        function onViewportChange () {
+            if (narrow.matches) {
+                grow();
+            } else {
+                root.classList.remove('moflow-autogrow');
+                ta.style.height = DESKTOP_HEIGHT + 'px';
+                ta.style.overflowY = '';
+            }
+        }
+
+        onViewportChange();
+    });
+})();
+</script>
+<?php if (!$options->markdown): ?>
+<script>
+// ========================================
+// 编辑器：非 Markdown 模式，插入内容使用原生 HTML
+// ========================================
+(function () {
+    const textarea = $('#text');
+
+    // 输出编码统一委托内核安全层，本页不再自带一套实现
+    const html = BooAdmin.html;
+
+    /**
+     * 插入图片 / 文件到正文。
+     *
+     * URL 先过协议白名单（杜绝 javascript:/data: 进入 src/href），
+     * 再对属性与文本做编码。历史上这里只做属性转义、无协议校验。
+     * 允许第三方插件通过钩子改写最终生成的 HTML 片段。
+     */
+    Typecho.insertFileToEditor = function (file, url, isImage) {
+        const sel = textarea.getSelection();
+        const safeLink = html.url(url, { fallback: '#' });
+        let markup = isImage
+            ? '<img src="' + html.attr(safeLink) + '" alt="' + html.attr(file) + '" />'
+            : '<a href="' + html.attr(safeLink) + '">' + html.esc(file) + '</a>';
+
+        markup = BooAdmin.hooks.filter('editor:insertMarkup', markup, { file, url, isImage });
+        const offset = (sel ? sel.start : 0) + markup.length;
+
+        textarea.replaceSelection(markup);
+        textarea.setSelection(offset, offset);
+    };
+})();
+</script>
+<?php else: ?>
+<?php
+booadminScriptOnce('hyperdown.js');
+booadminScriptOnce('pagedown.js');
+?>
+<?php booadminScriptOnce('purify.js'); ?>
+
+<!-- KaTeX Resources -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.38/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.38/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.38/dist/contrib/auto-render.min.js"></script>
+
+<script>
+$(document).ready(function () {
+    const textarea = $('#text'),
+        toolbar = $('<div class="editor" id="wmd-button-bar" />').insertBefore(textarea.parent()),
+        preview = $('<div id="wmd-preview" class="wmd-hidetab" />').insertAfter('.editor');
+    let isFullScreen = false;
+
+    const options = {},
+        defaultMarkdown = <?php echo booadminJson(!$content->have() || $content->isMarkdown); ?>,
+        markdownInput = $('input[data-write-markdown="1"]'),
+        isMarkdown = markdownInput.length > 0 ? markdownInput.val() === '1' : defaultMarkdown;
+
+    options.strings = {
+        bold: '<?php _e('加粗'); ?> <strong> Ctrl+B',
+        boldexample: '<?php _e('加粗文字'); ?>',
+        italic: '<?php _e('斜体'); ?> <em> Ctrl+I',
+        italicexample: '<?php _e('斜体文字'); ?>',
+
+        link: '<?php _e('链接'); ?> <a> Ctrl+L',
+        linkdescription: '<?php _e('请输入链接描述'); ?>',
+
+        quote:  '<?php _e('引用'); ?> <blockquote> Ctrl+Q',
+        quoteexample: '<?php _e('引用文字'); ?>',
+
+        code: '<?php _e('代码'); ?> <pre><code> Ctrl+K',
+        codeexample: '<?php _e('请输入代码'); ?>',
+
+        image: '<?php _e('图片'); ?> <img> Ctrl+G',
+        imagedescription: '<?php _e('请输入图片描述'); ?>',
+
+        olist: '<?php _e('数字列表'); ?> <ol> Ctrl+O',
+        ulist: '<?php _e('普通列表'); ?> <ul> Ctrl+U',
+        litem: '<?php _e('列表项目'); ?>',
+
+        heading: '<?php _e('标题'); ?> <h1>/<h2> Ctrl+H',
+        headingexample: '<?php _e('标题文字'); ?>',
+
+        hr: '<?php _e('分割线'); ?> <hr> Ctrl+R',
+        more: '<?php _e('摘要分割线'); ?> <!--more--> Ctrl+M',
+
+        undo: '<?php _e('撤销'); ?> - Ctrl+Z',
+        redo: '<?php _e('重做'); ?> - Ctrl+Y',
+        redomac: '<?php _e('重做'); ?> - Ctrl+Shift+Z',
+
+        fullscreen: '<?php _e('全屏'); ?> - Ctrl+J',
+        exitFullscreen: '<?php _e('退出全屏'); ?> - Ctrl+E',
+        fullscreenUnsupport: '<?php _e('此浏览器不支持全屏操作'); ?>',
+
+        imagedialog: '<p><b><?php _e('插入图片'); ?></b></p><p><?php _e('请在下方的输入框内输入要插入的远程图片地址'); ?></p><p><?php _e('您也可以使用附件功能插入上传的本地图片'); ?></p>',
+        linkdialog: '<p><b><?php _e('插入链接'); ?></b></p><p><?php _e('请在下方的输入框内输入要插入的链接地址'); ?></p>',
+
+        ok: '<?php _e('确定'); ?>',
+        cancel: '<?php _e('取消'); ?>',
+
+        help: '<?php _e('Markdown语法帮助'); ?>'
+    };
+
+    const converter = new HyperDown(),
+        editor = new Markdown.Editor(converter, '', options);
+
+    // 预览自动跟随编辑区滚动
+    converter.enableHtml(true);
+    converter.enableLine(true);
+    const reloadScroll = scrollableEditor(textarea, preview);
+
+    // 渲染收尾：拆分摘要/正文、替换嵌入标签，并对结果做 HTML 净化
+    converter.hook('makeHtml', function (html) {
+        html = html.replace('<p><!--more--></p>', '<!--more-->');
+
+        // 存在摘要分割线时，拆成 summary / details 两段
+        if (html.indexOf('<!--more-->') > 0) {
+            const parts = html.split(/\s*<\!\-\-more\-\->\s*/),
+                summary = parts.shift(),
+                details = parts.join('');
+
+            html = '<div class="summary">' + summary + '</div>'
+                + '<div class="details">' + details + '</div>';
+        }
+
+        // iframe / embed 转为占位块，避免外部内容撑破预览区
+        html = html.replace(/<(iframe|embed)\s+([^>]*)>/ig, function (all, tag, src) {
+            if (src[src.length - 1] === '/') {
+                src = src.substring(0, src.length - 1);
+            }
+
+            return '<div class="embed"><strong>'
+                + tag + '</strong> : ' + $.trim(src) + '</div>';
+        });
+
+        // 走内核净化：DOMPurify 缺失时自动降级为纯文本，不会中断预览渲染
+        return BooAdmin.html.sanitize(html);
+    });
+
+    // ========================================
+    // 预览区：公式渲染、溢出容器与滚动同步
+    // ========================================
+    // 等待布局稳定后再同步的防抖间隔（ms）
+    const PREVIEW_SYNC_DELAY = 30;
+    // 图片 load / error 迟迟不触发时的兜底超时（ms）
+    const PREVIEW_SYNC_FALLBACK = 1200;
+
+    const mathRenderOptions = {
+        delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false },
+            { left: "\\(", right: "\\)", display: false },
+            { left: "\\[", right: "\\]", display: true }
+        ],
+        throwOnError: false
+    };
+
+    function ensurePreviewOverflowContainers() {
+        preview.find('table, pre, .katex-display').each(function () {
+            const target = $(this);
+
+            if (target.parent('.wmd-overflow-wrap').length > 0) {
+                return;
+            }
+
+            if (target.is('table') && target.parent('.table-wrap').length > 0) {
+                return;
+            }
+
+            const wrapper = $('<div class="wmd-overflow-wrap" />');
+
+            if (target.is('table')) {
+                wrapper.addClass('is-table');
+            } else if (target.is('pre')) {
+                wrapper.addClass('is-code');
+            } else {
+                wrapper.addClass('is-math');
+            }
+
+            target.wrap(wrapper);
+        });
+    }
+
+    let previewSyncTimer = null;
+    function syncPreviewAfterLayout() {
+        if (previewSyncTimer) {
+            clearTimeout(previewSyncTimer);
+        }
+
+        // 等待布局稳定后再同步，降低图片尺寸变化造成的偏移
+        previewSyncTimer = setTimeout(function () {
+            previewSyncTimer = null;
+
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(preview[0], mathRenderOptions);
+            }
+
+            ensurePreviewOverflowContainers();
+            reloadScroll(true);
+        }, PREVIEW_SYNC_DELAY);
+    }
+
+    editor.hooks.chain('onPreviewRefresh', function () {
+        const images = $('img', preview);
+        let pending = 0;
+        let finished = false;
+        let fallbackTimer = null;
+
+        const finish = function () {
+            if (finished) {
+                return;
+            }
+
+            finished = true;
+
+            if (fallbackTimer) {
+                clearTimeout(fallbackTimer);
+                fallbackTimer = null;
+            }
+
+            syncPreviewAfterLayout();
+        };
+
+        if (images.length === 0) {
+            finish();
+            return;
+        }
+
+        images.each(function () {
+            const img = this;
+            const loaded = img.complete && (typeof img.naturalWidth === 'undefined' || img.naturalWidth > 0);
+
+            if (loaded) {
+                return;
+            }
+
+            pending ++;
+
+            $(img).one('load error', function () {
+                pending --;
+
+                if (pending <= 0) {
+                    finish();
+                }
+            });
+        });
+
+        // 某些缓存/异常图片不会再触发 load/error，超时后兜底同步
+        fallbackTimer = setTimeout(finish, PREVIEW_SYNC_FALLBACK);
+
+        if (pending === 0) {
+            finish();
+        }
+    });
+
+    <?php \Typecho\Plugin::factory('admin/editor-js.php')->call('markdownEditor', $content); ?>
+
+    let th = textarea.height();
+    // 全屏模式下的附件侧边栏
+    // 复用页面已有的上传面板（#tab-files），进入全屏时挂到 body 以免受右侧栏隐藏影响，
+    // 退出全屏时放回原位。上传 / 插入逻辑（file-upload-js.php）保持不变。
+    const uploadBtn = $('<button type="button" id="btn-fullscreen-upload" class="btn btn-link" '
+            + 'title="<?php _e('附件'); ?>" aria-label="<?php _e('附件'); ?>">'
+            + '<i class="i-upload"><?php _e('附件'); ?></i></button>')
+            .appendTo('#wmd-button-bar')
+            .click(function () {
+                const $files = $('#tab-files');
+                if ($files.length === 0) {
+                    return false;
+                }
+                // 已展开则收起，否则展开为侧边栏
+                if ($files.hasClass('fs-open')) {
+                    closeFullscreenFiles();
+                } else {
+                    openFullscreenFiles();
+                }
+                return false;
+            });
+
+    function openFullscreenFiles () {
+        $('#tab-files').addClass('fs-open');
+        uploadBtn.find('i').addClass('i-upload-active');
+    }
+
+    function closeFullscreenFiles () {
+        $('#tab-files').removeClass('fs-open');
+        uploadBtn.find('i').removeClass('i-upload-active');
+    }
+
+    // 进入全屏：把附件面板移到 body 成为独立侧边栏，并补一个带关闭按钮的头部
+    function attachFullscreenFiles () {
+        const $files = $('#tab-files');
+        if ($files.length === 0) {
+            return;
+        }
+        // 仅首次记录原位，供退出全屏时还原
+        if (!$files.data('fs-origin')) {
+            $files.data('fs-origin', $files.parent());
+        }
+        if ($files.find('.fs-files-header').length === 0) {
+            $('<div class="fs-files-header"></div>')
+                .append($('<span><?php _e('附件'); ?></span>'))
+                .append($('<button type="button" class="fs-files-close" aria-label="<?php _e('关闭'); ?>">'
+                        + '<i class="fas fa-times"></i></button>')
+                    .click(closeFullscreenFiles))
+                .prependTo($files);
+        }
+        // 挂到 body，避免被右侧栏的隐藏状态影响
+        $files.appendTo(document.body);
+    }
+
+    // 退出全屏：收起侧边栏并放回原位
+    function detachFullscreenFiles () {
+        const $files = $('#tab-files');
+        if ($files.length === 0) {
+            return;
+        }
+        $files.removeClass('fs-open');
+        uploadBtn.find('i').removeClass('i-upload-active');
+        const origin = $files.data('fs-origin');
+        if (origin && origin.length > 0) {
+            $files.appendTo(origin);
+        }
+    }
+
+    // 进入全屏：可用高度由调用方决定，两个全屏钩子共用，避免重复实现
+    function applyFullscreenHeight (getViewportHeight) {
+        $(document.body).addClass('fullscreen');
+
+        const height = getViewportHeight() - toolbar.outerHeight();
+
+        textarea.css('height', height);
+        preview.css('height', height);
+        isFullScreen = true;
+    }
+
+    editor.hooks.chain('enterFakeFullScreen', function () {
+        // 记录原始高度，供退出全屏时还原
+        th = textarea.height();
+        applyFullscreenHeight(function () {
+            return $(window).height();
+        });
+        attachFullscreenFiles();
+    });
+
+    editor.hooks.chain('enterFullScreen', function () {
+        applyFullscreenHeight(function () {
+            return window.screen.height;
+        });
+        attachFullscreenFiles();
+    });
+
+    editor.hooks.chain('exitFullScreen', function () {
+        $(document.body).removeClass('fullscreen');
+        detachFullscreenFiles();
+        textarea.height(th);
+        // 清除内联高度，交回样式表控制
+        preview.css('height', '');
+        isFullScreen = false;
+    });
+
+    editor.hooks.chain('commandExecuted', function () {
+        textarea.trigger('input');
+    });
+
+    editor.hooks.chain('save', function () {
+        Typecho.savePost();
+    });
+
+    // 转义 markdown 链接文本中的方括号，避免被提前闭合
+    function escapeMarkdownText (text) {
+        return String(text === undefined || text === null ? '' : text).replace(/([\\\[\]])/g, '\\$1');
+    }
+
+    // 行首 0~3 个空格的引用式定义：  [N]: url
+    const LINK_DEF_PATTERN = /^[ ]{0,3}\[(\d+)\]:[ \t]*(\S+)[ \t]*$/;
+
+    /**
+     * 收集正文中已有的引用式定义
+     * @param {string} text 正文内容
+     * @returns {{defs: Object, maxNum: number}} defs 为「编号 -> url」映射，maxNum 为当前最大编号
+     */
+    function collectLinkDefs (text) {
+        const lines = String(text === undefined || text === null ? '' : text).split('\n');
+        const defs = {};
+        let maxNum = 0;
+
+        for (const line of lines) {
+            const matched = line.match(LINK_DEF_PATTERN);
+
+            if (matched) {
+                defs[matched[1]] = matched[2];
+                maxNum = Math.max(maxNum, parseInt(matched[1], 10));
+            }
+        }
+
+        return {defs: defs, maxNum: maxNum};
+    }
+
+    /**
+     * 格式化定义中的 URL：空白转 %20，含尖括号时用 <> 包裹，避免解析错位
+     * @param {string} url 原始地址
+     * @returns {string}
+     */
+    function formatLinkDefUrl (url) {
+        const safe = String(url === undefined || url === null ? '' : url).replace(/\s/g, '%20');
+
+        return /[<>]/.test(safe) ? '<' + safe.replace(/</g, '%3C').replace(/>/g, '%3E') + '>' : safe;
+    }
+
+    /**
+     * 以引用式（reference-style）插入图片/链接
+     *
+     * 正文写 ![alt][N] / [文本][N]，链接定义 "  [N]: url" 追加到文末，
+     * 与 pagedown 默认行为保持一致（前置空行、两个空格缩进）；
+     * 同一 URL 复用已有定义，避免重复堆积。
+     *
+     * @param {string} file 文件名/描述
+     * @param {string} url 资源地址
+     * @param {boolean} isImage 是否为图片
+     */
+    function insertReferenceLink (file, url, isImage) {
+        const collected = collectLinkDefs(textarea.val()),
+            defs = collected.defs;
+        let num = null;
+
+        // 同一 URL 已存在定义时直接复用
+        for (const key in defs) {
+            if (Object.prototype.hasOwnProperty.call(defs, key) && defs[key] === url) {
+                num = parseInt(key, 10);
+                break;
+            }
+        }
+
+        // 否则分配下一个可用编号
+        if (num === null) {
+            num = collected.maxNum + 1;
+        }
+
+        const sel = textarea.getSelection(),
+            snippet = (isImage ? '![' : '[') + escapeMarkdownText(file) + '][' + num + ']',
+            offset = (sel ? sel.start : 0) + snippet.length,
+            scrollTop = textarea.scrollTop();
+
+        textarea.replaceSelection(snippet);
+
+        // 新定义追加到文末（仅在确实新建编号时写入）
+        if (num > collected.maxNum) {
+            textarea.val(textarea.val() + '\n\n  [' + num + ']: ' + formatLinkDefUrl(url));
+        }
+
+        textarea.setSelection(offset, offset);
+        textarea.trigger('input');
+
+        // 恢复滚动位置
+        textarea.scrollTop(scrollTop);
+    }
+
+    function initMarkdown() {
+        editor.run();
+
+        const imageButton = $('#wmd-image-button'),
+            linkButton = $('#wmd-link-button');
+
+        Typecho.insertFileToEditor = function (file, url, isImage, skipDialog) {
+            // skipDialog 为 true：跳过 pagedown 对话框（避免与文件预览弹窗重复弹出），
+            // 但仍以引用式写入，保持「底部链接定义」的原有格式
+            if (skipDialog) {
+                insertReferenceLink(file, url, isImage);
+                return;
+            }
+
+            // 否则使用原有逻辑（弹出对话框）
+            const button = isImage ? imageButton : linkButton;
+
+            options.strings[isImage ? 'imagename' : 'linkname'] = file;
+            button.trigger('click');
+
+            let checkDialog = setInterval(function () {
+                if ($('.wmd-prompt-dialog').length > 0) {
+                    $('.wmd-prompt-dialog input').val(url).select();
+                    clearInterval(checkDialog);
+                    checkDialog = null;
+                }
+            }, 10);
+        };
+
+        Typecho.uploadComplete = function (attachment) {
+            Typecho.insertFileToEditor(attachment.title, attachment.url, attachment.isImage);
+        };
+
+        function adjustToolbarHeight() {
+            const buttonRow = $('#wmd-button-row');
+            if (buttonRow.length > 0) {
+                // 总是设置为自动高度，确保按钮换行时能正确显示
+                buttonRow.css('height', 'auto');
+                buttonRow.css('flex-wrap', 'wrap');
+                buttonRow.css('align-items', 'center');
+
+                // 同时调整整个工具栏容器的高度
+                const buttonBar = $('#wmd-button-bar');
+                if (buttonBar.length > 0) {
+                    buttonBar.css('height', 'auto');
+                    buttonBar.css('flex-wrap', 'wrap');
+                    buttonBar.css('align-items', 'center');
+                }
+
+                // 移除编辑/预览标签的内联样式，保持默认设计
+                const editTab = $('.wmd-edittab');
+                if (editTab.length > 0) {
+                    editTab.css('margin-top', '');
+                    editTab.css('width', '');
+                    editTab.css('text-align', '');
+                }
+            }
+        }
+
+        adjustToolbarHeight();
+        $(window).on('resize', function () {
+            adjustToolbarHeight();
+            syncPreviewAfterLayout();
+        });
+
+        // 编辑 / 预览切换
+        $('#wmd-button-bar').append('<div class="wmd-edittab"><a href="#wmd-editarea" class="active"><?php _e('撰写'); ?></a><a href="#wmd-preview"><?php _e('预览'); ?></a></div>');
+        textarea.parent().attr('id', 'wmd-editarea');
+
+        $('.wmd-edittab a').click(function () {
+            const $link = $(this),
+                target = $link.attr('href'),
+                isPreview = target === '#wmd-preview';
+
+            $('.wmd-edittab a').removeClass('active');
+            $link.addClass('active');
+            $('#wmd-editarea, #wmd-preview').addClass('wmd-hidetab');
+            $(target).removeClass('wmd-hidetab');
+
+            // 预览时隐藏工具栏按钮
+            $('#wmd-button-row').toggleClass('wmd-visualhide', isPreview);
+
+            // 工具栏换行后高度会变化，切换后需重新计算
+            adjustToolbarHeight();
+
+            if (isPreview) {
+                // 非全屏下清除内联高度，交回样式表控制
+                if (!isFullScreen) {
+                    preview.css('height', '');
+                }
+
+                // 渲染 LaTeX 公式并同步滚动
+                syncPreviewAfterLayout();
+            }
+
+            return false;
+        });
+
+        // 粘贴图片时自动上传
+        textarea.bind('paste', function (e) {
+            const clipboard = e.originalEvent && e.originalEvent.clipboardData
+                ? e.originalEvent.clipboardData
+                : e.clipboardData;
+
+            // 部分浏览器或场景下取不到剪贴板数据，直接跳过避免报错
+            if (!clipboard || !clipboard.items) {
+                return;
+            }
+
+            for (const item of clipboard.items) {
+                if (item.kind !== 'file') {
+                    continue;
+                }
+
+                const file = item.getAsFile();
+
+                if (!file || file.size === 0) {
+                    continue;
+                }
+
+                // 无名文件（如部分截图）按时间戳生成文件名
+                if (!file.name) {
+                    file.name = (new Date()).toISOString().replace(/\..+$/, '')
+                        + '.' + file.type.split('/').pop();
+                }
+
+                Typecho.uploadFile(file);
+            }
+        });
+    }
+
+    if (isMarkdown) {
+        initMarkdown();
+    } else {
+        const notice = $('<div class="message notice"><?php _e('这篇文章不是由Markdown语法创建的, 继续使用Markdown编辑它吗?'); ?> '
+            + '<button class="btn btn-xs primary yes"><?php _e('是'); ?></button> '
+            + '<button class="btn btn-xs no"><?php _e('否'); ?></button></div>')
+            .hide().insertBefore(textarea).slideDown();
+
+        $('.yes', notice).click(function () {
+            notice.remove();
+            if (markdownInput.length > 0) {
+                markdownInput.val('1');
+                $('#use-markdown').prop('checked', true);
+            } else {
+                $('<input type="hidden" name="markdown" value="1" data-write-markdown="1" />').appendTo(textarea.closest('form'));
+            }
+            initMarkdown();
+        });
+
+        $('.no', notice).click(function () {
+            notice.remove();
+        });
+    }
+});
+</script>
+<?php endif; ?>
+

@@ -1,0 +1,3654 @@
+/*
+ * MoFlow Admin —— BooAdmin 皮肤覆盖层
+ *
+ * 只覆盖视觉 token 与少量组件，不改 BooAdmin 的 Tailwind 构建产物。
+ * 加载顺序：BooAdmin 的 style/light/dark/tailwind.css 之后（见 admin/header.php）。
+ *
+ * 设计语言对齐 MoFlow 前台：奶油纸面 + 墨色文字 + 朱砂强调 + 衬线标题 + 细线分组。
+ *
+ * 主题机制（v2）：
+ *   BooAdmin 的 light.css 无条件定义浅色变量，dark.css 整体包在
+ *   @media (prefers-color-scheme: dark) 里，且内含 29 条硬编码色 + !important 规则
+ *   （Discord 蓝紫系）。单靠 CSS 变量覆盖管不到那些硬编码规则，所以：
+ *     1. 主题由 <html data-theme> 决定，由 header.php 的早期脚本写入（跟随系统或手动）；
+ *     2. 皮肤同时给出浅色 / 深色两套 token；
+ *     3. 「硬编码色收编」一节无条件覆盖那 29 条规则，全部改用 token，
+ *        因此同一套规则在两种主题下都成立。
+ */
+
+/* -----------------------------------------------------------
+ * 1. 浅色 token（默认）
+ * ----------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  --booadmin-bg: #f0e9de;
+  --booadmin-sidebar: #f0e9de;
+  --booadmin-active: #e6d9c8;
+
+  --booadmin-surface: #faf7f0;
+  --booadmin-surface-2: #f1ebe1;
+  --booadmin-surface-muted: #f5f0e7;
+
+  --booadmin-border: #dfdcd6;
+  --booadmin-border-strong: #c9c5c0;
+
+  --booadmin-text: #1c1916;
+  --booadmin-muted: #5f584d;
+  --booadmin-placeholder: #8f877c;
+
+  --booadmin-on-accent: #fff8f4;
+  --booadmin-control-bg: #f1ebe1;
+  --booadmin-control-bg-hover: #e9e2d6;
+  --booadmin-control-disabled-bg: #f1ebe1;
+  --booadmin-control-disabled-text: #a8a196;
+  --booadmin-focus-ring: rgba(168, 50, 32, 0.22);
+
+  --booadmin-accent: #a83220;
+  --booadmin-accent-hover: #8f2a1a;
+  --booadmin-accent-active: #7f2417;
+  --booadmin-accent-rgb: 168, 50, 32;
+
+  --booadmin-link: #b53f29;
+  --booadmin-link-hover: #a83220;
+  --booadmin-link-active: #962d1d;
+  --booadmin-link-soft-bg: #f5e5dd;
+  --booadmin-link-soft-hover: #f1d6ce;
+
+  --booadmin-success: #5b7250;
+  --booadmin-success-bg: #e7ede0;
+  --booadmin-success-bg-alt: #edf1e6;
+  --booadmin-success-text: #3f5238;
+  --booadmin-success-text-strong: #33422d;
+
+  --booadmin-warning: #a8762e;
+  --booadmin-warning-bg: #f7ecd6;
+  --booadmin-warning-text: #7a551f;
+
+  --booadmin-danger: #a33b32;
+  --booadmin-danger-strong: #8c2f27;
+  --booadmin-danger-hover: #8c2f27;
+  --booadmin-danger-active: #7a2822;
+  --booadmin-danger-disabled: #c47a72;
+  --booadmin-danger-bg: #f6e2dd;
+  --booadmin-error-bg: #f6e2dd;
+  --booadmin-error-text: #7e2b24;
+
+  --booadmin-accent-button: #c8422c;
+  --booadmin-accent-button-hover: #a83220;
+  --booadmin-accent-button-border: #c8422c;
+  --booadmin-on-accent-button: #fff8f4;
+  --booadmin-on-accent-button-hover: #fff8f4;
+
+  --booadmin-info: #5f584d;
+  --booadmin-info-hover: #4a443a;
+  --booadmin-info-bg: #f1ebe1;
+
+  --booadmin-nav-bg: #f0e9de;
+  --booadmin-nav-bg-hover: #e6d9c8;
+  --booadmin-nav-border: #dfdcd6;
+
+  /* 表格：odd / even 同色 —— BooAdmin 靠这两个变量做斑马纹，
+     dark.css 的 even 是纯黑 #0a0a0a，与 odd 相差极大，必须一起收编。 */
+  --booadmin-table-head: #f1ebe1;
+  --booadmin-table-row-odd: #faf7f0;
+  --booadmin-table-row-even: #faf7f0;
+  --booadmin-table-row-hover: #f1ebe1;
+
+  --booadmin-highlight-soft: #f1ebe1;
+  --booadmin-highlight-danger: #f6e2dd;
+  --booadmin-highlight-warm: #f7ecd6;
+
+  --booadmin-selection-bg: #f1d6ce;
+  --booadmin-selection-border: #d9b8ad;
+
+  --booadmin-token-bg: #f5e5dd;
+  --booadmin-token-bg-selected: #f1d6ce;
+  --booadmin-token-text: #1c1916;
+  --booadmin-token-remove: #5f584d;
+  --booadmin-token-remove-hover: #a33b32;
+  --booadmin-token-dropdown-hover: #f1ebe1;
+  --booadmin-token-dropdown-selected-bg: #f5e5dd;
+  --booadmin-token-dropdown-selected-text: #1c1916;
+
+  --booadmin-overlay: rgba(28, 25, 22, 0.38);
+  --booadmin-overlay-solid: #f0e9de;
+  --booadmin-hero-fallback: #f0e9de;
+  --booadmin-hero-gradient-a: #5f5142;
+  --booadmin-hero-gradient-b: #c8422c;
+  --booadmin-hero-overlay: rgba(28, 25, 22, 0.55);
+
+  --booadmin-chart-grid: #e9e2d6;
+  --booadmin-chart-axis: #a8a196;
+  --booadmin-chart-text: #5f584d;
+  --booadmin-chart-posts: #c8422c;
+  --booadmin-chart-posts-soft: rgba(200, 66, 44, 0.28);
+  --booadmin-chart-posts-fade: rgba(200, 66, 44, 0.06);
+  --booadmin-chart-comments: #5b7250;
+  --booadmin-chart-comments-soft: rgba(91, 114, 80, 0.28);
+  --booadmin-chart-comments-fade: rgba(91, 114, 80, 0.06);
+  --booadmin-chart-warn: #a8762e;
+  --booadmin-chart-danger: #a33b32;
+  --booadmin-chart-tooltip-bg: #fcfaf5;
+
+
+  --booadmin-spinner-bg: #f1ebe1;
+  --booadmin-spinner-border: #dfdcd6;
+  --booadmin-spinner-text: #5f584d;
+  --booadmin-spinner-icon-bg: #f5e5dd;
+  --booadmin-spinner-icon-active: #c8422c;
+}
+
+/* -----------------------------------------------------------
+ * 2. 深色 token（data-theme="dark"）
+ *    由 header.php 的早期脚本写入，缺省跟随系统偏好。
+ * ----------------------------------------------------------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --booadmin-bg: #0b0a08;
+  --booadmin-sidebar: #0b0a08;
+  --booadmin-active: #1f1b17;
+
+  --booadmin-surface: #151310;
+  --booadmin-surface-2: #1d1a16;
+  --booadmin-surface-muted: #191613;
+
+  --booadmin-border: #2e2c28;
+  --booadmin-border-strong: #484540;
+
+  --booadmin-text: #ede8df;
+  --booadmin-muted: #cac2b6;
+  --booadmin-placeholder: #8f877b;
+
+  --booadmin-on-accent: #0c0908;
+  --booadmin-control-bg: #1d1a16;
+  --booadmin-control-bg-hover: #26221d;
+  --booadmin-control-disabled-bg: #151310;
+  --booadmin-control-disabled-text: #6e675d;
+  --booadmin-focus-ring: rgba(230, 96, 74, 0.3);
+
+  --booadmin-accent: #e6604a;
+  --booadmin-accent-hover: #ff6d52;
+  --booadmin-accent-active: #cc452f;
+  --booadmin-accent-rgb: 230, 96, 74;
+
+  --booadmin-link: #e0523c;
+  --booadmin-link-hover: #ff6d52;
+  --booadmin-link-active: #cc452f;
+  --booadmin-link-soft-bg: #33322e;
+  --booadmin-link-soft-hover: #464540;
+
+  --booadmin-success: #8aa47c;
+  --booadmin-success-bg: #263021;
+  --booadmin-success-bg-alt: #2b3525;
+  --booadmin-success-text: #b7cdaa;
+  --booadmin-success-text-strong: #c9dcbc;
+
+  --booadmin-warning: #d0a25c;
+  --booadmin-warning-bg: #332816;
+  --booadmin-warning-text: #e5c489;
+
+  --booadmin-danger: #d07a70;
+  --booadmin-danger-strong: #b85f56;
+  --booadmin-danger-hover: #de8a80;
+  --booadmin-danger-active: #a8524a;
+  --booadmin-danger-disabled: #6b3f3a;
+  --booadmin-danger-bg: #35201d;
+  --booadmin-error-bg: #35201d;
+  --booadmin-error-text: #e0a49c;
+
+  --booadmin-accent-button: #e0523c;
+  --booadmin-accent-button-hover: #ff6d52;
+  --booadmin-accent-button-border: #e0523c;
+  --booadmin-on-accent-button: #0c0908;
+  --booadmin-on-accent-button-hover: #0c0908;
+
+  --booadmin-info: #b3aa9d;
+  --booadmin-info-hover: #cac2b6;
+  --booadmin-info-bg: #1d1a16;
+
+  --booadmin-nav-bg: #0b0a08;
+  --booadmin-nav-bg-hover: #171411;
+  --booadmin-nav-border: #2e2c28;
+
+  --booadmin-table-head: #1d1a16;
+  --booadmin-table-row-odd: #151310;
+  --booadmin-table-row-even: #151310;
+  --booadmin-table-row-hover: #1d1a16;
+
+  --booadmin-highlight-soft: #1d1a16;
+  --booadmin-highlight-danger: #35201d;
+  --booadmin-highlight-warm: #332816;
+
+  --booadmin-selection-bg: #3a3128;
+  --booadmin-selection-border: #5a4640;
+
+  --booadmin-token-bg: #33322e;
+  --booadmin-token-bg-selected: #3a3128;
+  --booadmin-token-text: #ede8df;
+  --booadmin-token-remove: #cac2b6;
+  --booadmin-token-remove-hover: #d07a70;
+  --booadmin-token-dropdown-hover: #1d1a16;
+  --booadmin-token-dropdown-selected-bg: #33322e;
+  --booadmin-token-dropdown-selected-text: #ede8df;
+
+  --booadmin-overlay: rgba(0, 0, 0, 0.62);
+  --booadmin-overlay-solid: #0b0a08;
+  --booadmin-hero-fallback: #171411;
+  --booadmin-hero-gradient-a: #2a2119;
+  --booadmin-hero-gradient-b: #a83220;
+  --booadmin-hero-overlay: rgba(0, 0, 0, 0.55);
+
+  --booadmin-chart-grid: #2e2c28;
+  --booadmin-chart-axis: #6e675d;
+  --booadmin-chart-text: #b3aa9d;
+  --booadmin-chart-posts: #e0523c;
+  --booadmin-chart-posts-soft: rgba(224, 82, 60, 0.28);
+  --booadmin-chart-posts-fade: rgba(224, 82, 60, 0.06);
+  --booadmin-chart-comments: #8aa47c;
+  --booadmin-chart-comments-soft: rgba(138, 164, 124, 0.28);
+  --booadmin-chart-comments-fade: rgba(138, 164, 124, 0.06);
+  --booadmin-chart-warn: #d0a25c;
+  --booadmin-chart-danger: #d07a70;
+  --booadmin-chart-tooltip-bg: #262019;
+
+
+  --booadmin-spinner-bg: #151310;
+  --booadmin-spinner-border: #2e2c28;
+  --booadmin-spinner-text: #cac2b6;
+  --booadmin-spinner-icon-bg: #33322e;
+  --booadmin-spinner-icon-active: #e0523c;
+}
+
+/* 脚本未执行时的兜底：没有 data-theme 就按系统偏好给深色 */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    color-scheme: dark;
+    --booadmin-bg: #0b0a08;
+    --booadmin-sidebar: #0b0a08;
+    --booadmin-active: #1f1b17;
+    --booadmin-surface: #151310;
+    --booadmin-surface-2: #1d1a16;
+    --booadmin-surface-muted: #191613;
+    --booadmin-border: #2e2c28;
+    --booadmin-border-strong: #484540;
+    --booadmin-text: #ede8df;
+    --booadmin-muted: #cac2b6;
+    --booadmin-placeholder: #8f877b;
+    --booadmin-on-accent: #0c0908;
+    --booadmin-control-bg: #1d1a16;
+    --booadmin-control-bg-hover: #26221d;
+    --booadmin-control-disabled-bg: #151310;
+    --booadmin-control-disabled-text: #6e675d;
+    --booadmin-focus-ring: rgba(230, 96, 74, 0.3);
+    --booadmin-accent: #e6604a;
+    --booadmin-accent-hover: #ff6d52;
+    --booadmin-accent-active: #cc452f;
+    --booadmin-accent-rgb: 230, 96, 74;
+    --booadmin-link: #e0523c;
+    --booadmin-link-hover: #ff6d52;
+    --booadmin-link-active: #cc452f;
+    --booadmin-link-soft-bg: #33322e;
+    --booadmin-link-soft-hover: #464540;
+    --booadmin-success: #8aa47c;
+    --booadmin-success-bg: #263021;
+    --booadmin-success-bg-alt: #2b3525;
+    --booadmin-success-text: #b7cdaa;
+    --booadmin-success-text-strong: #c9dcbc;
+    --booadmin-warning: #d0a25c;
+    --booadmin-warning-bg: #332816;
+    --booadmin-warning-text: #e5c489;
+    --booadmin-danger: #d07a70;
+    --booadmin-danger-strong: #b85f56;
+    --booadmin-danger-hover: #de8a80;
+    --booadmin-danger-active: #a8524a;
+    --booadmin-danger-disabled: #6b3f3a;
+    --booadmin-danger-bg: #35201d;
+    --booadmin-error-bg: #35201d;
+    --booadmin-error-text: #e0a49c;
+    --booadmin-accent-button: #e0523c;
+    --booadmin-accent-button-hover: #ff6d52;
+    --booadmin-accent-button-border: #e0523c;
+    --booadmin-on-accent-button: #0c0908;
+    --booadmin-on-accent-button-hover: #0c0908;
+    --booadmin-info: #b3aa9d;
+    --booadmin-info-hover: #cac2b6;
+    --booadmin-info-bg: #1d1a16;
+    --booadmin-nav-bg: #0b0a08;
+    --booadmin-nav-bg-hover: #171411;
+    --booadmin-nav-border: #2e2c28;
+    --booadmin-table-head: #1d1a16;
+    --booadmin-table-row-odd: #151310;
+    --booadmin-table-row-even: #151310;
+    --booadmin-table-row-hover: #1d1a16;
+    --booadmin-highlight-soft: #1d1a16;
+    --booadmin-highlight-danger: #35201d;
+    --booadmin-highlight-warm: #332816;
+    --booadmin-selection-bg: #3a3128;
+    --booadmin-selection-border: #5a4640;
+    --booadmin-token-bg: #33322e;
+    --booadmin-token-bg-selected: #3a3128;
+    --booadmin-token-text: #ede8df;
+    --booadmin-token-remove: #cac2b6;
+    --booadmin-token-remove-hover: #d07a70;
+    --booadmin-token-dropdown-hover: #1d1a16;
+    --booadmin-token-dropdown-selected-bg: #33322e;
+    --booadmin-token-dropdown-selected-text: #ede8df;
+    --booadmin-overlay: rgba(0, 0, 0, 0.62);
+    --booadmin-overlay-solid: #0b0a08;
+    --booadmin-hero-fallback: #171411;
+    --booadmin-hero-gradient-a: #2a2119;
+    --booadmin-hero-gradient-b: #a83220;
+    --booadmin-hero-overlay: rgba(0, 0, 0, 0.55);
+    --booadmin-chart-grid: #2e2c28;
+    --booadmin-chart-axis: #6e675d;
+    --booadmin-chart-text: #b3aa9d;
+    --booadmin-chart-posts: #e0523c;
+    --booadmin-chart-posts-soft: rgba(224, 82, 60, 0.28);
+    --booadmin-chart-posts-fade: rgba(224, 82, 60, 0.06);
+    --booadmin-chart-comments: #8aa47c;
+    --booadmin-chart-comments-soft: rgba(138, 164, 124, 0.28);
+    --booadmin-chart-comments-fade: rgba(138, 164, 124, 0.06);
+    --booadmin-chart-warn: #d0a25c;
+    --booadmin-chart-danger: #d07a70;
+    --booadmin-chart-tooltip-bg: #262019;
+    --booadmin-spinner-bg: #151310;
+    --booadmin-spinner-border: #2e2c28;
+    --booadmin-spinner-text: #cac2b6;
+    --booadmin-spinner-icon-bg: #33322e;
+    --booadmin-spinner-icon-active: #e0523c;
+  }
+}
+
+/* -----------------------------------------------------------
+ * 2b. 皮肤自己的尺寸与浮层 token（同样取自前台）
+ * ----------------------------------------------------------- */
+:root {
+  --moflow-radius: 8px;
+  --moflow-radius-lg: 14px;
+  --moflow-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --moflow-elev: #fffdf8; /* 浮起的块：比纸面再亮一档 */
+  --moflow-fg-3: #655c50; /* 元信息、分组小标题 */
+  --moflow-accent-soft: rgba(200, 66, 44, 0.1);
+  --moflow-line-2: rgba(28, 25, 22, 0.22);
+  --moflow-mask: rgba(24, 19, 15, 0.48);
+  --moflow-drawer-w: min(82vw, 280px); /* 手机抽屉宽度：比前台（84vw / 330px）窄，后台菜单项右侧没有计数和外链图标 */
+  --moflow-drawer-row: 44px; /* 手机抽屉行高：前台 .drawer-link 的 min-height */
+}
+html[data-theme="dark"] {
+  --moflow-elev: #221f1a;
+  --moflow-fg-3: #b3aa9d;
+  --moflow-accent-soft: rgba(224, 82, 60, 0.15);
+  --moflow-line-2: rgba(232, 227, 218, 0.24);
+  --moflow-mask: rgba(0, 0, 0, 0.68);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --moflow-elev: #221f1a;
+    --moflow-fg-3: #b3aa9d;
+    --moflow-accent-soft: rgba(224, 82, 60, 0.15);
+    --moflow-line-2: rgba(232, 227, 218, 0.24);
+    --moflow-mask: rgba(0, 0, 0, 0.68);
+  }
+}
+
+/* -----------------------------------------------------------
+ * 3. 字体与排版
+ * ----------------------------------------------------------- */
+body {
+  font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: 0.01em;
+}
+
+h1,
+h2,
+h3,
+.page-title,
+.text-2xl {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* 数字与统计值：等宽，避免跳动 */
+.text-3xl,
+table td:first-child,
+.font-mono {
+  font-family: "JetBrains Mono", "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* -----------------------------------------------------------
+ * 4. 统计卡：整节删除。
+ *    旧控制台的统计卡（.stat-card / .stat-card-icon-* / .is-zero 一系列）
+ *    已随 index.php 重写不再输出，相关 40 条规则与 12 个 --booadmin-stat-*
+ *    token 一并清掉（2026-12-12 审计 §1.5c）。新控制台用 .moflow-stat。
+ * ----------------------------------------------------------- */
+
+/* -----------------------------------------------------------
+ * 5. 硬编码色收编
+ *    BooAdmin dark.css 里有 29 条「硬编码色 + !important」规则（Discord 蓝紫系），
+ *    其中 .btn.primary / .typecho-option-submit / .typecho-pager / .view-toggle /
+ *    .settings-tabs / 日期选择器在深色下尤其刺眼。这里全部改用 token，无条件生效，
+ *    因此浅色下同样得到统一（顺手修掉浅色里的残留蓝）。
+ * ----------------------------------------------------------- */
+
+/* 主按钮：朱砂实底，去掉 linear-gradient 渐变 */
+.btn.primary,
+.primary,
+button.primary,
+.typecho-option-submit button,
+.typecho-option-submit input[type="submit"],
+.typecho-reform-style button[type="submit"],
+.typecho-reform-style input[type="submit"] {
+  background-color: var(--booadmin-accent-button) !important;
+  background-image: none !important;
+  color: var(--booadmin-on-accent-button) !important;
+  border-color: var(--booadmin-accent-button-border) !important;
+  border-radius: var(--moflow-radius) !important;
+  box-shadow: none !important;
+}
+.btn.primary:hover,
+.primary:hover,
+button.primary:hover,
+.typecho-option-submit button:hover,
+.typecho-option-submit input[type="submit"]:hover {
+  background-color: var(--booadmin-accent-button-hover) !important;
+  background-image: none !important;
+  color: var(--booadmin-on-accent-button-hover) !important;
+  border-color: var(--booadmin-accent-button-hover) !important;
+  transform: none !important;
+  /* 前台主按钮：悬停加深，并带一圈 4px 柔光环 */
+  box-shadow: 0 0 0 4px var(--moflow-accent-soft) !important;
+}
+.btn.primary,
+.primary,
+button.primary,
+.typecho-option-submit button,
+.typecho-option-submit input[type="submit"],
+.typecho-reform-style button[type="submit"],
+.typecho-reform-style input[type="submit"],
+a[class*="bg-discord-accent"] {
+  transition: background-color 0.14s var(--moflow-ease-out), box-shadow 0.14s var(--moflow-ease-out),
+    border-color 0.14s var(--moflow-ease-out) !important;
+}
+.btn.primary:active,
+.primary.active,
+.primary:active {
+  background-color: var(--booadmin-accent-active) !important;
+}
+
+/* 次级按钮：前台 .btn-ghost —— 透明底 + 细线，悬停才上朱砂柔底 */
+.btn,
+.btn-l,
+.btn-s,
+.btn-xs,
+.btn-warn,
+.booadmin-dropdown-toggle,
+/* 日期选择器里的按钮：dark.css 用 #ui-datepicker-div .btn 的 id 级选择器写死 #1a1a1d，
+   只写 .btn 压不住（audit-colors 最后一条未覆盖项），这里补同特异性的选择器 */
+#ui-datepicker-div .btn,
+#ui-datepicker-div .ui-datepicker-close,
+#ui-datepicker-div .ui-datepicker-current {
+  background-color: transparent !important;
+  color: var(--booadmin-muted) !important;
+  border: 1px solid var(--moflow-line-2) !important;
+  border-radius: var(--moflow-radius) !important;
+}
+.btn:hover,
+.btn-l:hover,
+.btn-s:hover,
+.btn-xs:hover,
+.btn-warn:hover,
+.booadmin-dropdown-toggle:hover,
+.booadmin-dropdown-toggle.active,
+.booadmin-back-button:hover,
+#ui-datepicker-div .btn:hover,
+#ui-datepicker-div .ui-datepicker-close:hover,
+#ui-datepicker-div .ui-datepicker-current:hover {
+  background-color: var(--moflow-accent-soft) !important;
+  color: var(--booadmin-accent-hover) !important;
+  border-color: var(--booadmin-accent) !important;
+}
+/* 危险按钮：不再用红色。删除类操作与其它次级按钮同一样式，
+   只在 hover 时靠朱砂软底提示「可点」。 */
+
+/* 分页：前台 .pagination —— 淡底圆角块，当前页只换色不填实。
+   模板内联 <style> 里还有一份 .typecho-pager 规则（排在皮肤之后），
+   这里的选择器多一层 :is(ol, ul, nav, div) 以压过它。 */
+:is(ol, ul, nav, div).typecho-pager li > :is(a, span) {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--moflow-radius);
+  background-color: var(--booadmin-surface-2);
+  color: var(--booadmin-muted);
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  transition: color 0.14s var(--moflow-ease-out), border-color 0.14s var(--moflow-ease-out),
+    background-color 0.14s var(--moflow-ease-out), transform 0.14s var(--moflow-ease-out);
+}
+:is(ol, ul, nav, div).typecho-pager li > a:hover {
+  background-color: var(--moflow-accent-soft);
+  border-color: var(--booadmin-border);
+  color: var(--booadmin-accent-hover);
+  transform: translateY(-2px);
+}
+.typecho-pager li.current > span,
+.typecho-pager li.current > a,
+.typecho-pager li.current span {
+  background-color: var(--moflow-accent-soft) !important;
+  border-color: var(--booadmin-border) !important;
+  color: var(--booadmin-accent-hover) !important;
+  border-radius: var(--moflow-radius);
+  font-weight: 600;
+  transform: none;
+}
+
+/* 视图切换器（表格 / 卡片）—— 原为 #9899e3 蓝紫 */
+.view-toggle {
+  background: var(--booadmin-highlight-soft) !important;
+  border-radius: var(--moflow-radius);
+  gap: 2px !important;
+}
+.view-toggle button {
+  color: var(--booadmin-muted) !important;
+  border-radius: calc(var(--moflow-radius) - 2px);
+}
+.view-toggle button:hover {
+  background: var(--moflow-accent-soft);
+  color: var(--booadmin-text) !important;
+}
+.view-toggle button.active,
+.view-toggle button[aria-pressed="true"] {
+  background: var(--moflow-elev) !important;
+  color: var(--booadmin-accent) !important;
+}
+
+/* 设置页侧栏 tab */
+.settings-tabs > a.active,
+.content-card .card-actions a:hover {
+  color: var(--booadmin-accent) !important;
+}
+
+/* 行内操作：编辑 / 回复 / 删除 —— 原为硬编码绿 / 黄 / 红；
+   删除不再用红色，跟普通链接一样 muted，hover 才提亮 */
+.operate-edit {
+  color: var(--booadmin-success) !important;
+}
+.operate-edit:hover {
+  color: var(--booadmin-success-text-strong) !important;
+}
+.operate-reply {
+  color: var(--booadmin-warning) !important;
+}
+.operate-reply:hover {
+  color: var(--booadmin-warning-text) !important;
+}
+.operate-delete,
+.operate-button-delete {
+  color: var(--booadmin-muted) !important;
+}
+.operate-delete:hover,
+.operate-button-delete:hover {
+  color: var(--booadmin-text) !important;
+}
+/* 各处「删除」入口（下拉菜单项、批量删除、清理未归档）在模板里写的是
+   text-red-600 / hover:bg-red-50 这类 Tailwind 硬编码红，逐个改模板会漏，
+   按动作 URL 兜底：href 指向 do=delete / do=delete-spam / do=clear 的一律回到
+   中性色。注意只收「动作」，待审角标、插件损坏警告这类「状态」的红保留。 */
+:is(a, button)[href*="do=delete"],
+:is(a, button)[href*="do=clear"] {
+  color: var(--booadmin-muted) !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+:is(a, button)[href*="do=delete"]:hover,
+:is(a, button)[href*="do=clear"]:hover {
+  color: var(--booadmin-text) !important;
+  background-color: var(--booadmin-surface-2) !important;
+  border-color: transparent !important;
+}
+
+/* 日期选择器当天 */
+#ui-datepicker-div .ui-datepicker-current-day a {
+  background-color: var(--booadmin-accent) !important;
+  color: var(--booadmin-on-accent) !important;
+}
+
+/* 操作条 / 通知 / 版权弹层 */
+.booadmin-operate-bar {
+  background: var(--booadmin-surface-2) !important;
+  border-bottom-color: var(--booadmin-border) !important;
+}
+.typecho-notification {
+  background: var(--booadmin-surface) !important;
+  border-color: var(--booadmin-border) !important;
+  color: var(--booadmin-text) !important;
+}
+.booadmin-copyright-popup .action a {
+  background-color: var(--booadmin-accent-button) !important;
+  color: var(--booadmin-on-accent-button) !important;
+}
+.booadmin-copyright-popup .action a:hover {
+  background-color: var(--booadmin-accent-button-hover) !important;
+}
+.booadmin-copyright-popup .action a.secondary {
+  background-color: var(--booadmin-control-bg) !important;
+  color: var(--booadmin-muted) !important;
+  border: 1px solid var(--booadmin-border) !important;
+}
+.booadmin-copyright-popup .action a.secondary:hover {
+  background-color: var(--booadmin-control-bg-hover) !important;
+  color: var(--booadmin-text) !important;
+}
+/* 弹层是页脚的子孙节点，链接会被下面 #admin-footer a 的降级规则压掉，这里抬回来；
+   顺手把弹层和里面的块换成 14px / 8px 圆角 */
+.booadmin-copyright-popup {
+  border-radius: var(--moflow-radius-lg) !important;
+}
+.booadmin-copyright-popup .support-points li,
+.booadmin-copyright-popup .donation-card,
+.booadmin-copyright-popup .action a {
+  border-radius: var(--moflow-radius);
+}
+#admin-footer .booadmin-copyright-popup .action a {
+  color: var(--booadmin-on-accent-button) !important;
+}
+#admin-footer .booadmin-copyright-popup .action a.secondary {
+  background-color: transparent !important;
+  border: 1px solid var(--moflow-line-2) !important;
+  color: var(--booadmin-muted) !important;
+}
+
+/* -----------------------------------------------------------
+ * 6. 侧栏与顶栏
+ * ----------------------------------------------------------- */
+aside {
+  border-right: 1px solid var(--booadmin-border) !important;
+  box-shadow: none !important;
+}
+
+/* 侧栏按前台左栏（.rail）规格：高亮落在图标块上，文字只变色、底色不动。
+   选中项由 menu.php 输出 aria-current="page"；BooAdmin 原生的 bg-blue-50 选择器保留作兜底。 */
+#sidebar {
+  width: 15rem; /* 前台左栏展开态 240px */
+  background: var(--booadmin-sidebar);
+}
+/* BooAdmin 给 main 的 16rem 左边距是按 16rem 宽的侧栏算的；侧栏收到 15rem 后，
+   中间会多出一条 16px 桌面色的竖缝。≥768 才需要改（手机 main 的边距是 0） */
+@media (min-width: 768px) {
+  body:not(.body-100) > main { margin-left: 15rem; }
+}
+/* menu.php 已去掉模板里的 BooAdmin 配色类，侧栏各块的颜色由这里给 */
+#sidebar > div:first-child,
+#sidebar > div:last-child {
+  background: var(--booadmin-sidebar);
+  border-color: var(--booadmin-border) !important;
+}
+#sidebar .h-16 h1 .sidebar-text {
+  color: var(--booadmin-text);
+}
+#sidebar nav a,
+#sidebar > div:last-child p a {
+  text-decoration: none !important;
+}
+#sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--booadmin-muted);
+  border-radius: var(--moflow-radius);
+  transition: color 0.14s var(--moflow-ease-out), background-color 0.14s var(--moflow-ease-out);
+}
+#sidebar-toggle:hover {
+  color: var(--booadmin-accent);
+  background: var(--moflow-accent-soft);
+}
+#sidebar > div:last-child p.text-sm,
+#sidebar > div:last-child p.text-sm a {
+  color: var(--booadmin-text);
+}
+#sidebar > div:last-child p.text-sm a:hover {
+  color: var(--booadmin-accent);
+}
+#sidebar > div:last-child .space-x-1 > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--booadmin-muted);
+  border-radius: var(--moflow-radius);
+  transition: color 0.14s var(--moflow-ease-out), background-color 0.14s var(--moflow-ease-out);
+}
+#sidebar > div:last-child .space-x-1 > a:hover {
+  color: var(--booadmin-accent);
+  background: var(--moflow-accent-soft);
+}
+#sidebar nav a,
+#sidebar nav button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 8px 0 6px !important;
+  border-radius: var(--moflow-radius);
+  color: var(--booadmin-muted) !important;
+  background: transparent !important;
+  font-weight: 400;
+  /* 背景也要过渡：只写 color 会把 Tailwind 的 transition-colors 覆盖掉，
+     手机抽屉里选中块的底色就是硬闪出来的（前台 --t-fast 140ms 同款） */
+  transition: color 0.14s var(--moflow-ease-out),
+    background-color 0.14s var(--moflow-ease-out);
+}
+#sidebar nav a > i,
+#sidebar nav button > i {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px !important;
+  height: 28px;
+  margin: 0 8px 0 0 !important;
+  border-radius: var(--moflow-radius);
+  color: var(--moflow-fg-3) !important;
+  opacity: 1 !important;
+  font-size: 0.9rem;
+  transition: background-color 0.14s var(--moflow-ease-out), color 0.14s var(--moflow-ease-out);
+}
+#sidebar nav a:hover > i,
+#sidebar nav a:focus-visible > i,
+#sidebar nav a[aria-current="page"] > i,
+#sidebar nav a[class~="bg-blue-50"] > i {
+  background: var(--moflow-accent-soft);
+  color: var(--booadmin-accent) !important;
+}
+#sidebar nav a:hover,
+#sidebar nav a:focus-visible,
+#sidebar nav a[aria-current="page"],
+#sidebar nav a[class~="bg-blue-50"] {
+  color: var(--booadmin-accent) !important;
+  font-weight: 500;
+}
+/* 选中项：图标块左缘 2.5px 短线（前台 .rail-link.is-active .rail-ico::before） */
+#sidebar nav a[aria-current="page"] > i::after,
+#sidebar nav a[class~="bg-blue-50"] > i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 5px;
+  bottom: 5px;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--booadmin-accent);
+}
+
+/* 品牌块：前台 ≥1400px 的「站名 + 朱砂点」；左侧方标取站名首字（menu.php 写在 data-mark） */
+#sidebar > div:first-child {
+  padding-left: 0.875rem !important; /* 与下方图标块左缘对齐 */
+}
+#sidebar .h-16 h1::before {
+  content: none;
+}
+#sidebar .h-16 h1[data-mark]::before {
+  content: attr(data-mark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  margin-right: 10px;
+  border: 1px solid var(--moflow-line-2);
+  border-radius: var(--moflow-radius);
+  background: var(--booadmin-surface-2);
+  font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--booadmin-accent);
+}
+#sidebar .h-16 h1 .sidebar-text::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 7px;
+  border-radius: 50%;
+  background: var(--booadmin-accent);
+  /* 句点的位置：inline-block 的基线就是它的底边，抬 0.06em 免得视觉上贴得太死
+     （原来 0.45em 把点抬到字头右侧，看着像上标） */
+  vertical-align: 0.06em;
+}
+
+/* 侧栏分组标题：前台 .drawer-section —— 12px、字距 .12em、元信息色，与图标块左缘对齐 */
+aside .text-xs.font-bold.uppercase {
+  padding-left: 0.375rem !important;
+  font-weight: 500 !important;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em !important;
+  color: var(--moflow-fg-3) !important;
+  opacity: 1;
+}
+
+/* 侧栏压缩：13 个菜单项在 800px 高度下一屏放下，不需要滚动 */
+aside nav {
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
+}
+aside nav > ul {
+  padding-left: 0.5rem !important;
+  padding-right: 0.5rem !important;
+}
+aside nav > ul > li {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+aside nav > ul > li + li {
+  margin-top: 1px;
+}
+aside nav > ul > li.mt-5 {
+  margin-top: 0.875rem !important;
+  margin-bottom: 0.375rem !important;
+}
+
+header.h-16 {
+  height: 3.5rem !important;
+  border-bottom: 1px solid var(--booadmin-border) !important;
+  box-shadow: none !important;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+  letter-spacing: 0.04em;
+}
+header.h-16 .font-medium {
+  font-weight: 500;
+}
+aside .h-16 {
+  height: 3.5rem !important;
+  border-bottom: 1px solid var(--booadmin-border) !important;
+}
+
+/* -----------------------------------------------------------
+ * 7. 表格与列表
+ * ----------------------------------------------------------- */
+/* 表头小字距、行线更淡 */
+table thead th {
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+  color: var(--booadmin-muted) !important;
+}
+table tbody tr {
+  border-color: var(--booadmin-border) !important;
+}
+
+/* 行高压缩：一屏能看到更多条目 */
+.typecho-list-table tbody td {
+  padding-top: 0.7rem !important;
+  padding-bottom: 0.7rem !important;
+}
+
+/* 作者 / 分类列：链接降为次要文字，hover 才强调 —— 避免满屏朱砂 */
+.typecho-list-table td.text-gray-600 a {
+  color: var(--booadmin-muted) !important;
+}
+.typecho-list-table td.text-gray-600 a:hover {
+  color: var(--booadmin-accent) !important;
+}
+
+/* 行内操作：原本 opacity-0 + group-hover，触屏上等于不存在。改为常显低透明度 */
+.typecho-list-table .group .opacity-0.group-hover\:opacity-100 {
+  opacity: 0.55 !important;
+}
+.typecho-list-table tr:hover .opacity-0.group-hover\:opacity-100 {
+  opacity: 1 !important;
+}
+.typecho-list-table .group .opacity-0.group-hover\:opacity-100 a:hover {
+  color: var(--booadmin-accent) !important;
+}
+
+/* 状态徽标：跟随语义色，去掉 BooAdmin 的高饱和 Tailwind 底色 */
+.typecho-list-table .bg-yellow-100 {
+  background-color: var(--booadmin-warning-bg) !important;
+}
+.typecho-list-table .text-yellow-700,
+.typecho-list-table .text-yellow-600 {
+  color: var(--booadmin-warning-text) !important;
+}
+.typecho-list-table .bg-green-100 {
+  background-color: var(--booadmin-success-bg) !important;
+}
+.typecho-list-table .text-green-700,
+.typecho-list-table .text-green-600 {
+  color: var(--booadmin-success-text) !important;
+}
+.typecho-list-table .bg-red-100 {
+  background-color: var(--booadmin-danger-bg) !important;
+}
+.typecho-list-table .text-red-600,
+.typecho-list-table .text-red-700 {
+  color: var(--booadmin-danger) !important;
+}
+.typecho-list-table .bg-purple-100 {
+  background-color: var(--booadmin-link-soft-bg) !important;
+}
+.typecho-list-table .text-purple-700 {
+  color: var(--booadmin-link) !important;
+}
+.typecho-list-table .bg-gray-200 {
+  background-color: var(--booadmin-surface-muted) !important;
+}
+.typecho-list-table .text-gray-600 {
+  color: var(--booadmin-muted) !important;
+}
+
+/* 页脚：链接全部降级，不与正文重点抢视线 */
+#admin-footer a {
+  color: var(--booadmin-muted) !important;
+}
+#admin-footer a:hover {
+  color: var(--booadmin-accent) !important;
+}
+
+/* -----------------------------------------------------------
+ * 8. 撰写页
+ * ----------------------------------------------------------- */
+/* 标题：皮肤给所有 input[type=text] 加了边框和底色，
+   会把原本「无框大标题」框成一个输入框，这里排除掉。 */
+input#title {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+input#title:focus {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* 正文编辑区：跟卡片同色，不要比卡片更深 */
+.editor-container textarea {
+  background-color: transparent !important;
+}
+/* 聚焦反馈：全局 textarea:focus 是向外 3px 的 box-shadow，而编辑区是全宽铺满
+   （.moflow-editor-shell 为了「去卡片」把 padding 归零、并带 overflow-x:hidden），
+   外扩的那 3px 左右两侧正好被裁掉，只剩上下两条 —— 看起来像画歪的边框。
+   改成向内画，四边完整。 */
+.editor-container textarea:focus {
+  box-shadow: inset 0 0 0 3px var(--booadmin-focus-ring) !important;
+}
+
+/* 写作页常驻操作条（由 admin/write-post.php 输出） */
+.moflow-write-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+  background: var(--booadmin-surface);
+  border: 1px solid var(--booadmin-border);
+  border-radius: var(--moflow-radius);
+}
+.moflow-write-bar .moflow-write-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--booadmin-muted);
+  font-variant-numeric: tabular-nums;
+}
+.moflow-write-bar .moflow-write-status[data-state="dirty"] {
+  color: var(--booadmin-warning-text);
+}
+.moflow-write-bar .moflow-write-status[data-state="saved"] {
+  color: var(--booadmin-success-text);
+}
+.moflow-write-bar .moflow-write-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.moflow-write-bar button {
+  border-radius: var(--moflow-radius) !important;
+  box-shadow: none !important;
+}
+
+/* 永久链接预览：slug 输入框固定 w-48、外层 nowrap，容器一窄就把 input 顶出去。
+ * 允许折行、允许 input 收缩；不折行时布局与原来一致。 */
+p.font-mono.flex.items-center {
+  flex-wrap: wrap;
+  row-gap: 0.375rem;
+}
+p.font-mono.flex.items-center .truncate {
+  min-width: 0;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+p.font-mono.flex.items-center input#slug {
+  width: 8rem !important;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* -----------------------------------------------------------
+ * 9. 设置 / 附件 tab
+ * ----------------------------------------------------------- */
+.typecho-option-tabs {
+  gap: 2px !important;
+  padding: 3px !important;
+  background: var(--booadmin-highlight-soft) !important;
+  border-radius: var(--moflow-radius);
+}
+.typecho-option-tabs > button {
+  border-radius: calc(var(--moflow-radius) - 2px);
+  color: var(--booadmin-muted) !important;
+  font-weight: 500;
+  transition: color 0.14s var(--moflow-ease-out), background-color 0.14s var(--moflow-ease-out);
+}
+.typecho-option-tabs > button:hover {
+  color: var(--booadmin-text) !important;
+  background: var(--moflow-accent-soft);
+}
+/* light.css 给容器写死了冷灰 #e5e7eb !important，上面用 !important 盖掉；
+   选中项抬成浮层色，不再画下划线 */
+.typecho-option-tabs button[class*="bg-white"] {
+  background: var(--moflow-elev) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  color: var(--booadmin-text) !important;
+}
+
+/* -----------------------------------------------------------
+ * 10. 通用组件
+ * ----------------------------------------------------------- */
+/* 内容卡片：6px 圆角、细线、纸面；去掉左侧 4px 粗条 */
+div[class*="bg-white"][class*="p-6"],
+div[class*="bg-white"][class*="p-4"] {
+  border-radius: var(--moflow-radius);
+}
+div[class*="border-l-4"] {
+  border-left-width: 2px !important;
+}
+
+/* 按钮：小圆角，去渐变 */
+a[class*="bg-discord-accent"],
+button[class*="bg-discord-accent"] {
+  border-radius: var(--moflow-radius) !important;
+  box-shadow: none !important;
+}
+
+/* 输入框/下拉/文本域：纸面底 + 4px 圆角 */
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="url"],
+input[type="number"],
+input[type="search"],
+select,
+textarea {
+  border-radius: var(--moflow-radius) !important;
+  background-color: var(--booadmin-control-bg) !important;
+  border-color: var(--booadmin-border) !important;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  background-color: var(--booadmin-surface) !important;
+  border-color: var(--booadmin-accent) !important;
+  box-shadow: 0 0 0 3px var(--booadmin-focus-ring) !important;
+}
+
+/* 控件收缩收治：
+ * BooAdmin 给 .typecho-option / .typecho-reform-style 的输入框与下拉写死了
+ * min-width: 200px（style.css）。在窄侧栏卡片（标签/分类编辑表单）、
+ * 网格列（自定义字段的类型下拉）里，控件不会收缩，直接顶破容器边框。
+ * 这里只解除下限、限定上限；宽度仍按原来的 width:100% / auto 走。 */
+.typecho-option input[type="text"],
+.typecho-option input[type="password"],
+.typecho-option input[type="email"],
+.typecho-option input[type="url"],
+.typecho-option input[type="number"],
+.typecho-option input[type="search"],
+.typecho-option textarea,
+.typecho-option select,
+.typecho-reform-style input[type="text"],
+.typecho-reform-style input[type="password"],
+.typecho-reform-style input[type="email"],
+.typecho-reform-style input[type="url"],
+.typecho-reform-style input[type="number"],
+.typecho-reform-style input[type="search"],
+.typecho-reform-style textarea,
+.typecho-reform-style select {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+/* 网格/弹性子项默认 min-width:auto，会被内部控件的最小内容宽度撑破列 */
+.typecho-option,
+.typecho-reform-style,
+.field,
+.field-value,
+.grid > * {
+  min-width: 0;
+}
+
+/* 原生控件自身的固有宽度（select 由最长 option 决定）也会撑破窄列，
+ * 允许收缩并限制上限；宽度仍由 width:100% / auto 决定。
+ * 另：BooAdmin 的 style.css 里 select{width:auto} 会盖掉 Tailwind 的 w-full，
+ * 所以自定义字段里的 w-full 控件要显式抬回来。 */
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.field select.w-full,
+.field input.w-full,
+.field textarea.w-full,
+.field-value select.w-full,
+.field-value input.w-full,
+.field-value textarea.w-full {
+  width: 100% !important;
+}
+
+/* Font Awesome：整体收敛，不要大色块 */
+.fas,
+.far,
+.fa-solid,
+.fa-regular {
+  font-size: 0.95em;
+}
+
+/* 移动端抽屉：去掉右侧投影，改细线 */
+aside.fixed {
+  box-shadow: none !important;
+  border-right: 1px solid var(--booadmin-border) !important;
+}
+
+/* 滚动条：之前只写了 thumb 没写宽度与轨道，等于没生效 —— 侧栏和内容区仍是粗黑条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--booadmin-border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--booadmin-muted);
+}
+aside nav::-webkit-scrollbar {
+  width: 6px;
+}
+
+/* -----------------------------------------------------------
+ * 11. 评论页：邮箱 / IP 折叠显示
+ *     源码里这两行由 admin/manage-comments.php 加 moflow-privacy 类。
+ * ----------------------------------------------------------- */
+.moflow-privacy {
+  cursor: pointer;
+  color: transparent;
+  text-shadow: 0 0 6px var(--booadmin-muted);
+  /* 默认不画下划线；只有悬停/键盘聚焦时才用实线提示可点，
+     虚线在小字号里像排版残留，比打码本身更抢眼 */
+  border-bottom: 1px solid transparent;
+  transition: color 0.15s ease, text-shadow 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+.moflow-privacy:hover,
+.moflow-privacy:focus {
+  border-bottom-color: var(--booadmin-border-strong);
+}
+.moflow-privacy:hover,
+.moflow-privacy:focus,
+.moflow-privacy.is-revealed {
+  color: inherit;
+  text-shadow: none;
+  user-select: auto;
+}
+
+/* -----------------------------------------------------------
+ * 12. 控制台：待办导向
+ *     该节的 .moflow-todo-* 是更早一版「待办胶囊」的样式，后来待办区改成
+ *     页头一句 inline 链接（index.php .moflow-dash-sub），本节整段删掉。
+ * ----------------------------------------------------------- */
+
+/* -----------------------------------------------------------
+ * 13. 主题切换按钮
+ * ----------------------------------------------------------- */
+.moflow-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--booadmin-muted) !important;
+  border-radius: var(--moflow-radius);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.moflow-theme-toggle:hover {
+  color: var(--booadmin-accent) !important;
+  background: var(--booadmin-link-soft-bg);
+}
+.moflow-theme-toggle .fa-sun {
+  display: none;
+}
+html[data-theme="dark"] .moflow-theme-toggle .fa-sun {
+  display: inline-block;
+}
+html[data-theme="dark"] .moflow-theme-toggle .fa-moon {
+  display: none;
+}
+
+/* -----------------------------------------------------------
+ * 14. 移动端
+ * ----------------------------------------------------------- */
+@media (max-width: 767px) {
+  .grid.grid-cols-1.md\:grid-cols-2.lg\:grid-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.75rem !important;
+  }
+
+  /* 欢迎卡：纵向排列，按钮全宽不折行 */
+  .bg-white.border-l-4 {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.75rem;
+  }
+  .bg-white.border-l-4 > div:last-child {
+    display: block !important;
+    margin-left: 0 !important;
+  }
+  .bg-white.border-l-4 a[href*="write-post"] {
+    display: block !important;
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    margin: 0 !important;
+  }
+
+  /* 设置页顶部四个 tab：BooAdmin 给每个 tab 定了最小宽度（100px），放不下就横向滚动，
+   * 390 宽下第四个「永久链接」会被截掉，还盖着一层渐隐。一排其实放得下
+   * （每个 89px，四个字加 6px 内边距），再多再长就折行，不再滚到看不见的地方。 */
+  .settings-tabs {
+    flex-wrap: wrap;
+  }
+  .settings-tabs > a {
+    min-width: 0;
+    flex-shrink: 1;
+    padding-left: 6px;
+    padding-right: 6px;
+    white-space: nowrap;
+  }
+  .settings-tabs-wrapper::after {
+    display: none;
+  }
+
+  /* 页头（header.h-16）：固定一行。
+   * 窄屏 + 手机浏览器字体放大时，左侧标题与右侧「新增/图标」按钮会各自折行，
+   * 把页头挤成两行。标题这里做单行省略，右侧按钮强制不折行。 */
+  header.h-16 {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    gap: 0.5rem;
+  }
+  header.h-16 > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  header.h-16 > div:first-child > span.font-medium {
+    display: block;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  header.h-16 > div:first-child > #mobile-menu-btn {
+    flex: 0 0 auto;
+    margin-right: 0.5rem !important;
+  }
+  header.h-16 > div:last-child {
+    flex: 0 0 auto;
+  }
+  header.h-16 > div:last-child > * + * {
+    margin-left: 0.5rem !important;
+  }
+  header.h-16 > div:last-child > a,
+  header.h-16 > div:last-child > button {
+    white-space: nowrap;
+  }
+  /* 「新增」按钮压紧左右内边距，把宽度让给标题 */
+  header.h-16 > div:last-child > a[href*="write-"] {
+    padding-left: 0.625rem !important;
+    padding-right: 0.625rem !important;
+  }
+
+  /* 写作页操作条：顶部代理按钮与底部原按钮统一成等宽、等高、单行。
+   * 之前 flex:1 只平分宽度，文字折成两行后高度参差（预览矮、保存草稿/发布文章高）。 */
+  .moflow-write-bar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .moflow-write-bar .moflow-write-actions {
+    margin-left: 0;
+    width: 100%;
+    gap: 0.375rem;
+  }
+  .moflow-write-actions button,
+  .moflow-write-footer > button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.25rem !important;
+    font-size: 0.8125rem !important;
+    line-height: 1.25;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .moflow-write-actions button i,
+  .moflow-write-footer > button i {
+    margin-right: 0.25rem !important;
+    font-size: 0.875em;
+  }
+  .moflow-write-footer {
+    display: flex !important;
+    width: 100%;
+    gap: 0.375rem;
+  }
+  .moflow-write-footer > * + * {
+    margin-left: 0 !important;
+  }
+
+  /* 评论卡片：压缩留白、长邮箱/IP 允许断行，避免内容顶出卡片 */
+  .content-card {
+    padding: 1rem !important;
+    gap: 0.625rem !important;
+  }
+  .content-card .card-header {
+    padding-left: 1.75rem !important;
+  }
+  .content-card .card-actions {
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+  }
+
+  /* 列表：行内操作在触屏上必须完全可见 */
+  .typecho-list-table .group .opacity-0.group-hover\:opacity-100 {
+    opacity: 1 !important;
+  }
+}
+
+/* 长字符串（邮箱 / IPv6 / 链接）在卡片与表格里允许断行，避免把内容顶宽 */
+.comment-author-mail,
+.comment-author-mail a,
+.card-meta-item,
+.card-meta-item span,
+.card-meta-item a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.card-meta-item {
+  min-width: 0;
+}
+
+/* 移动端视口高度：100vh 在手机浏览器里包含地址栏区域，底部内容会被工具栏遮住且滚不到。
+ * dvh 跟随实际可视区；旧浏览器回退到 vh。 */
+body:not(.body-100) {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* -----------------------------------------------------------
+ * 15. 视觉收敛：朱砂只留给「可点击 / 当前位置」
+ *     用户反馈：橘红用得太散，看久了疲劳。共同原则是
+ *     「图标只做识别不做强调；反复出现的链接默认安静，hover 才亮」。
+ *     保留不动：主按钮、侧栏当前项、分页当前页、focus 边框、图表系列色。
+ * ----------------------------------------------------------- */
+
+/* 15.1–15.3 原为旧控制台区块（.dashboard-card-* / .dashboard-comments-* /
+ *  .stat-card-*）的收敛规则，标记已不输出这些类，随审计一并删除。 */
+
+/* 15.3b 编辑器「撰写 / 预览」：非当前 tab 继承链接色（朱砂），比当前 tab 还醒目。
+ *       改成当前 tab 用正文色、其它 muted，hover 才回朱砂。 */
+#wmd-button-bar .wmd-edittab a {
+  color: var(--booadmin-muted) !important;
+}
+#wmd-button-bar .wmd-edittab a.active {
+  color: var(--booadmin-text) !important;
+}
+#wmd-button-bar .wmd-edittab a:hover {
+  color: var(--booadmin-accent) !important;
+}
+
+/* 15.4 降级头像：BooAdmin 把 Tailwind 的 from-blue-500/to-blue-600 映射到 accent，
+ *      深色下就是一块朱砂。两种降级分支（带 fallback 覆盖层的、直接返回色块的）
+ *      都改成中性纸面底 + muted 首字母。 */
+.booadmin-avatar-fallback,
+[class*="from-blue-500"][class*="to-blue-600"] {
+  background-image: none !important;
+  background-color: var(--booadmin-surface-2) !important;
+  color: var(--booadmin-muted) !important;
+  border-color: var(--booadmin-border) !important;
+}
+
+/* 15.5 页眉图标：全局 .fas/.far 是 0.95em（≈13.3px），页头里明显偏小。
+ *      这里用 rem 而不是 em：各个按钮的父字号不一致，em 会算出参差的尺寸
+ *      （html 根字号 16px，body 是 87.5%）。 */
+header.h-16 i {
+  font-size: 0.95rem !important; /* ≈15.2px */
+}
+header.h-16 #mobile-menu-btn i {
+  font-size: 1.1rem !important; /* ≈17.6px */
+}
+.moflow-theme-toggle {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+}
+.moflow-theme-toggle i {
+  font-size: 1rem !important; /* 16px */
+}
+
+/* 15.6 编辑器工具栏（Typecho wmd）：按钮等大方正、换行后行距均匀；
+ *      spacer 原本是 inline-block，换行时会被挤到下一行行首（一条孤零零的竖线）。
+ *      桌面端保留竖线分组；窄屏改成不可见的间距占位。 */
+#wmd-button-bar .wmd-button-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  height: auto !important;
+  min-height: 26px;
+  line-height: 1;
+}
+#wmd-button-bar .wmd-button-row li {
+  width: 26px;
+  height: 26px;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#wmd-button-bar .wmd-button-row li span {
+  width: 20px;
+  height: 20px;
+  background-size: 20px 300px;
+}
+/* display:inline-flex 的特异性高于 BooAdmin 的 #wmd-fullscreen-button / #wmd-exit-fullscreen-button
+ * 上的 display:none，会把「全屏」入口和「退出全屏」一起露出来。
+ * 上游 body.fullscreen 与本皮肤的 body.moflow-zen 是两套机制，并存会互相覆盖
+ * （.fullscreen .wmd-edittab{display:none} 会把 zen 的退出按钮一起藏掉），
+ * 所以两个原生按钮全部隐藏，全屏统一走 zen：工具栏那一格由 .moflow-zen-toggle 补上，
+ * Ctrl+J 也在 editor-js.php 里改接 zen。 */
+#wmd-button-bar .wmd-button-row li#wmd-exit-fullscreen-button,
+#wmd-button-bar .wmd-button-row li#wmd-fullscreen-button {
+  display: none !important;
+}
+#wmd-button-bar .wmd-button-row li.wmd-spacer {
+  flex: 0 0 1px;
+  width: 1px;
+  height: 18px;
+  margin: 0 7px;
+  padding: 0;
+  align-self: center;
+}
+@media (max-width: 767px) {
+  /* 按钮排成 7 列等宽网格：14 个按钮正好两行，两行的列严格对齐、右侧不留豁口。
+     原先靠 flex 自动换行，第一行 10 个、第二行 8 个，两行的落点对不上，
+     再叠加 10px 的分组空槽，看起来就是「参差不齐」。 */
+  #wmd-button-bar {
+    display: block;
+  }
+  #wmd-button-bar .wmd-button-row {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+  /* 触屏点击区给足 34px 高（图标仍是 20px） */
+  #wmd-button-bar .wmd-button-row li {
+    width: auto;
+    height: 34px;
+    justify-content: center;
+  }
+  /* 分组竖线在窄屏没有意义（换行后位置随机），不占位 */
+  #wmd-button-bar .wmd-button-row li.wmd-spacer {
+    display: none !important;
+  }
+  /* 撰写 / 预览 单独一行右对齐：它原本是 #wmd-button-bar 的 flex 子项，
+     两行按钮时被垂直居中摆在两行之间，跟哪一行都不齐。 */
+  #wmd-button-bar .wmd-edittab {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+    /* 与上方的 7 列图标网格右对齐：每格宽 (100%-12px)/7，
+       图标 20px 居中，右侧留白 = 格宽/2 - 10px。
+       不补这段，「撰写 / 预览 / 全屏」会贴到容器最右，比图标列多出半格。 */
+    padding-right: calc((100% - 12px) / 14 - 10px);
+  }
+  #wmd-button-bar .wmd-edittab a:first-child {
+    margin-left: 0;
+  }
+}
+
+/* -----------------------------------------------------------
+ * 16. 去卡片化：与前台同一套做法 —— 区块之间只留白与一条细线
+ *     目标基准（前台 style.css）：
+ *       .side-block { background:none; border:0; }
+ *       .feed-item  { padding:26px 0; }   条目之间只留白，悬停只让标题加深
+ * ----------------------------------------------------------- */
+
+/* 卡片底色撤掉后，正文落在 --surface 纸面上；页面底（--bg）只留在侧栏与
+ * 页头之外，层次与前台（desk → 纸面）一致。 */
+main > div.overflow-y-auto {
+  background: var(--booadmin-surface);
+}
+
+/* 旧控制台区块（.dashboard-card / .dashboard-comments / .booadmin-news-section
+ * 及其 table 头、条目、摘录）已不再输出，去卡片化规则只剩新结构需要的那几条。 */
+
+/* 图表空态：原本是一个虚线方框 + 灰底，去卡片化后它是最显眼的「卡片」 */
+.booadmin-chart-unavailable {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--booadmin-placeholder) !important;
+}
+
+/* 卡片视图 → 列表：行与行之间一条线，hover 不位移、不加块级效果，
+ * 只让标题加深（照前台信息流的悬停约定）。 */
+.content-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--booadmin-border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 1rem 0 !important;
+}
+.content-card:hover {
+  background: transparent !important;
+  border-color: var(--booadmin-border) !important;
+  transform: none !important;
+}
+.content-card:hover .card-title {
+  color: var(--booadmin-accent);
+}
+/* 卡片视图里的评论正文块（.card-content 的底色写在 manage-comments.php 的内联 <style>，
+ * 比皮肤晚出现，所以要提特异性 + !important）同样改引用线样式。 */
+.content-card .card-content {
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 2px solid var(--booadmin-border) !important;
+  border-radius: 0 !important;
+  padding: 0 0 0 0.75rem !important;
+}
+
+/* 右侧编辑面板：无卡片，只用一条顶线跟列表分开 */
+.booadmin-panel {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--booadmin-border) !important;
+  border-radius: 0 !important;
+  padding: 1rem 0 0 !important;
+}
+
+/* 管理页列表外壳（表格容器）去卡片 */
+div.bg-white.border.border-gray-200.overflow-hidden {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* 写作页编辑容器（模板里加了 moflow-editor-shell） */
+.moflow-editor-shell {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+
+/* -----------------------------------------------------------
+ * 17. 深浅色切换：墨染圆形扩散（与前台 app.js / style.css 同一套）
+ *     header.php 的切换按钮在支持 View Transition 的浏览器里走
+ *     startViewTransition + clip-path 圆扩散；以下规则负责旧/新快照的
+ *     层叠顺序与「初始 0 圈」兜底（新快照未裁剪时切换第一帧会整屏闪白）。
+ * ----------------------------------------------------------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+  clip-path: var(--vt-theme-clip, circle(0px at 50% 50%));
+}
+/* 切换期间冻结颜色过渡：BooAdmin 的组件普遍带 transition，若让它继续跑，
+ * 快照会拍到半途的色值，扩散结束后页面还会继续变色（收尾闪一下）。 */
+html[data-vt="theme"] *,
+html.is-theming * {
+  transition: none !important;
+}
+
+/* -----------------------------------------------------------
+ * 18. 卡片与抽屉：高度随内容、勾选框让位、移动端菜单可滚
+ *     1) BooAdmin 的卡片用固定 min-height 撑高度，短内容（单条评论、单页面）
+ *        下方会出现大段空白；高度应交给内容，长内容由 card-content 的
+ *        max-height 自己滚。
+ *     2) 勾选框由 style.css 绝对定位在卡片左上（left:1rem），标题容器默认
+ *        从同一位置起排，窄屏直接压字。只给「标题容器是 header 首子元素」
+ *        的卡片补左内边距；带首列头像的卡片（评论、用户）本来就有缩进，不动。
+ *     3) #sidebar nav 是 flex:1 + overflow-y:auto，缺 min-height:0 时 flex 项
+ *        的自动最小高度等于内容高度，展开「设置」子菜单后底部项被推出视窗。
+ * ----------------------------------------------------------- */
+.content-card:not(.media-card) {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  row-gap: 0.5rem;
+  align-items: start;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+/* 勾选框回到正常流：与头像、昵称同处第一行，列宽固定，不再绝对定位压字 */
+.content-card:not(.media-card) > .card-checkbox {
+  grid-column: 1;
+  grid-row: 1;
+  position: static !important;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.3rem 0 0;
+  flex: 0 0 auto;
+}
+/* 有头像的卡片（评论、用户）：勾选框下移，与 40px 头像中心齐平 */
+.content-card:not(.media-card):has(.card-header img) > .card-checkbox,
+.content-card:not(.media-card):has(.card-header .w-10) > .card-checkbox {
+  margin-top: 0.7rem;
+}
+.content-card:not(.media-card) > .card-header {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-left: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+/* 头像容器自带的 mr-3 与 grid gap 叠加会让头像与文字间距翻倍，交回 gap 统一 */
+.content-card:not(.media-card) > .card-header > .mr-3 {
+  margin-right: 0 !important;
+}
+/* 正文块放在第 2 列：与标题（或头像）左缘对齐，而不是与勾选框对齐 */
+.content-card:not(.media-card) > .card-meta,
+.content-card:not(.media-card) > .card-content,
+.content-card:not(.media-card) > .card-actions {
+  grid-column: 2;
+  margin: 0 !important;
+}
+.content-card .card-content {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+}
+/* 卡片内的标题、徽章、元信息是短文本，不需要自裁。max-height 与溢出滚动
+ * 会在内容恰好差一两像素时画出一条多余滚动条（卡片右缘那根细条），
+ * 高度既然已经随内容，这些容器就交回自然排版。评论正文 .card-content
+ * 保留 max-height，长评论在卡片内滚动。 */
+.content-card .card-title,
+.content-card .card-badges,
+.content-card .card-meta {
+  max-height: none !important;
+  overflow: visible !important;
+}
+#sidebar nav {
+  min-height: 0;
+  padding-bottom: 2rem;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* -----------------------------------------------------------
+ * 19. 移动抽屉：整张抽屉滚动
+ *     移动浏览器对「flex 子项里再套 overflow:auto」的支持参差（移动 Edge 上
+ *     底部项被推出视窗且手势滚不动）。抽屉本身改成滚动容器，
+ *     头部吸附固定，用户块随内容；手势落在抽屉任意位置都生效。
+ *     行与分组标题的间距在 21 节。
+ * ----------------------------------------------------------- */
+@media (max-width: 767px) {
+  #sidebar {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+  #sidebar > div:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  #sidebar nav {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+}
+
+/* -----------------------------------------------------------
+ * 20. 对齐前台（2026-12-12）
+ *     色板已并入第 1、2 节的 token；这一节是组件形态：筛选 tab、勾选框、
+ *     键盘焦点环、页头主按钮、手机抽屉。
+ * ----------------------------------------------------------- */
+
+/* 20.1 列表页筛选 tab（可用 / 待审核 / 草稿）：与视图切换器同一套分段控件 */
+div.flex.items-center.bg-gray-100.p-1:has(> a) {
+  gap: 2px;
+  padding: 3px;
+  background: var(--booadmin-highlight-soft);
+  border-radius: var(--moflow-radius);
+}
+div.flex.items-center.bg-gray-100.p-1:has(> a) > a {
+  padding: 6px 14px;
+  border-radius: calc(var(--moflow-radius) - 2px);
+  color: var(--booadmin-muted);
+  font-weight: 500;
+  transition: color 0.14s var(--moflow-ease-out), background-color 0.14s var(--moflow-ease-out);
+}
+div.flex.items-center.bg-gray-100.p-1:has(> a) > a:hover {
+  color: var(--booadmin-text);
+  background: var(--moflow-accent-soft);
+}
+div.flex.items-center.bg-gray-100.p-1:has(> a) > a[class*="bg-white"] {
+  background: var(--moflow-elev);
+  color: var(--booadmin-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+/* tab 里的待办数字：小药丸 */
+div.flex.items-center.bg-gray-100.p-1:has(> a) > a > span {
+  min-width: 1.25rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 20.2 勾选框 / 单选：朱砂而不是浏览器默认蓝 */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--booadmin-accent);
+}
+/* 列表里的评论数小方块：小圆角 */
+.typecho-list-table a[class*="bg-"][class*="text-"] > .font-mono,
+.typecho-list-table td .bg-discord-accent {
+  border-radius: 5px;
+}
+
+/* 20.3 键盘焦点环：前台是 2px 朱砂。输入框已有自己的边框 + 柔光环，不重复画 */
+:is(a, button, summary, [role="button"], [role="tab"]):focus-visible {
+  outline: 2px solid var(--booadmin-accent) !important;
+  outline-offset: 2px;
+}
+
+/* 20.4 页头主按钮（新增 / 发布）：与 .btn.primary 同样带悬停柔光环 */
+a[class*="bg-discord-accent"]:hover,
+button[class*="bg-discord-accent"]:hover {
+  box-shadow: 0 0 0 4px var(--moflow-accent-soft) !important;
+}
+/* 搜索框外壳 */
+.search-input-container {
+  border-radius: var(--moflow-radius);
+  border-color: var(--booadmin-border) !important;
+}
+/* 搜索表单里的「筛选」按钮：原本是一块浅灰实心底、直角，紧挨着带框圆角的搜索框。
+   改成和搜索框同一套（透明底 + 细线 + 8px 圆角），高度也对齐；
+   手机上 BooAdmin 把它撑到 44px，比 34px 的搜索框高出一截，这里收回。 */
+form:has(.search-input-container) > button[type="submit"] {
+  min-height: 0 !important;
+  padding: 6px 12px !important;
+  background-color: transparent !important;
+  color: var(--booadmin-muted) !important;
+  border: 1px solid var(--moflow-line-2);
+  border-radius: var(--moflow-radius);
+  transition: color 0.14s var(--moflow-ease-out), background-color 0.14s var(--moflow-ease-out),
+    border-color 0.14s var(--moflow-ease-out);
+}
+form:has(.search-input-container) > button[type="submit"]:hover {
+  background-color: var(--moflow-accent-soft) !important;
+  color: var(--booadmin-accent-hover) !important;
+  border-color: var(--booadmin-accent);
+}
+
+/* 弹层（评论页的回复 / 编辑 / 删除 / 提示）：大块圆角；「取消」与其它次按钮一致；
+   关闭按钮与抽屉的同一套，36px（手机 44px）。淡入与上浮在 manage-comments.php 的页面样式里 */
+.booadmin-dialog {
+  border-radius: var(--moflow-radius-lg);
+}
+.booadmin-dialog button[class*="bg-gray-200"] {
+  background-color: transparent !important;
+  color: var(--booadmin-muted) !important;
+  border: 1px solid var(--moflow-line-2);
+  border-radius: var(--moflow-radius) !important;
+  transition: color 0.14s var(--moflow-ease-out), background-color 0.14s var(--moflow-ease-out),
+    border-color 0.14s var(--moflow-ease-out);
+}
+.booadmin-dialog button[class*="bg-gray-200"]:hover {
+  background-color: var(--moflow-accent-soft) !important;
+  color: var(--booadmin-accent-hover) !important;
+  border-color: var(--booadmin-accent);
+}
+button[type="button"].booadmin-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  /* 手机上 BooAdmin 把所有按钮撑到 44px 高 */
+  min-height: 0 !important;
+  padding: 0 !important;
+  color: var(--booadmin-muted);
+  border-radius: var(--moflow-radius);
+  transition: color 0.14s var(--moflow-ease-out), background-color 0.14s var(--moflow-ease-out);
+}
+button[type="button"].booadmin-dialog-close:hover {
+  color: var(--booadmin-accent-hover);
+  background: var(--moflow-accent-soft);
+}
+@media (max-width: 767px) {
+  button[type="button"].booadmin-dialog-close {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* 20.5 侧栏底部用户块：头像与上方图标块左缘对齐 */
+#sidebar > div:last-child {
+  padding: 0.5rem 0.625rem 0.5rem 0.375rem !important;
+}
+#sidebar > div:last-child p.text-xs {
+  color: var(--moflow-fg-3) !important;
+}
+
+/* 20.6 滚动条：前台 7px */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+aside nav::-webkit-scrollbar {
+  width: 5px;
+}
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--booadmin-border-strong) transparent;
+}
+
+/* -----------------------------------------------------------
+ * 21. 手机抽屉：照前台 .drawer / .drawer-mask 的格式，宽度收窄
+ *     前台的菜单项右侧有计数和外链图标，撑得住 min(84vw, 330px)；后台只有图标
+ *     和文字，同样的宽度右边会空出一大块，所以收到 --moflow-drawer-w。
+ *     头部（「站内菜单」+ 关闭按钮）、留白、行高、选中态都取前台的尺寸。
+ *     遮罩淡入淡出并带 2px 模糊；进 260ms、出 240ms。
+ *     遮罩不再靠 hidden 硬切：关闭态用 opacity + visibility，JS 照旧切 body.sidebar-open。
+ * ----------------------------------------------------------- */
+#sidebar .drawer-title {
+  display: none;
+}
+@media (max-width: 767px) {
+  #sidebar {
+    --drawer-pad: max(clamp(12px, 4vw, 22px), env(safe-area-inset-left));
+    z-index: 310;
+    width: var(--moflow-drawer-w);
+    background: var(--booadmin-surface);
+    border-right: 1px solid var(--moflow-line-2);
+    box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.18) !important;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    /* 滚动条藏掉：14 项通常只比视口高一点，滑块会撑满整条，看起来像一道灰边 */
+    scrollbar-width: none;
+    transition-duration: 260ms;
+    transition-timing-function: var(--moflow-ease-out);
+  }
+  #sidebar::-webkit-scrollbar {
+    display: none;
+  }
+  #sidebar.-translate-x-full {
+    transition-duration: 240ms;
+    transition-timing-function: ease-in;
+  }
+  #sidebar > div:first-child,
+  #sidebar > div:last-child {
+    background: var(--booadmin-surface);
+  }
+
+  /* 头部：前台 .drawer-head。整张抽屉滚动时它吸附在顶部（19 节），不画底边线 */
+  #sidebar > div:first-child {
+    gap: 8px;
+    height: auto !important;
+    min-height: calc(64px + env(safe-area-inset-top));
+    padding: calc(12px + env(safe-area-inset-top)) var(--drawer-pad) 8px !important;
+    border-bottom: 0 !important;
+  }
+  #sidebar .h-16 h1 {
+    min-width: 0;
+    font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--booadmin-text);
+  }
+  #sidebar .h-16 h1[data-mark]::before,
+  #sidebar .h-16 h1 .sidebar-text {
+    display: none;
+  }
+  #sidebar .h-16 h1 .drawer-title {
+    display: inline;
+  }
+  #sidebar-toggle {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    padding: 0;
+  }
+
+  #sidebar nav {
+    padding: 0 var(--drawer-pad) !important;
+  }
+  #sidebar nav > ul {
+    padding: 0 !important;
+  }
+  #sidebar nav > ul > li + li {
+    margin-top: 2px;
+  }
+  #sidebar nav > ul > li.mt-5 {
+    margin-top: 12px !important;
+    margin-bottom: 4px !important;
+    padding-left: 0 !important;
+  }
+
+  #sidebar nav a,
+  #sidebar nav button {
+    min-height: var(--moflow-drawer-row);
+    padding: 6px 8px 6px 10px !important;
+    font-size: 1rem;
+  }
+  /* 插件面板的名字长短不一，抽屉又窄，超出的用省略号 */
+  #sidebar nav a .sidebar-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #sidebar nav a > i,
+  #sidebar nav button > i {
+    flex: 0 0 20px;
+    width: 20px !important;
+    height: 20px;
+    margin: 0 11px 0 0 !important;
+    font-size: 1rem;
+  }
+  /* 选中态落在一整行上（前台 .drawer-link.is-active），只认 aria-current：
+     hover / focus-visible 不再共用这份底色。触屏点按后 :hover 会一直粘在
+     手指那一项上，和旧页的 aria-current 各亮一块，看起来就是「两个橘色块」。
+     hover 只在真有指针的设备上生效，见文件末尾第 28 节。 */
+  #sidebar nav a[aria-current="page"],
+  #sidebar nav a[class~="bg-blue-50"] {
+    color: var(--booadmin-accent-hover) !important;
+    background: var(--moflow-accent-soft) !important;
+    font-weight: 500;
+  }
+  /* 按下瞬间的反馈：:active 在 touchend 就结束，不会粘住 */
+  #sidebar nav a:active {
+    background: var(--moflow-accent-soft) !important;
+  }
+  #sidebar nav a[aria-current="page"]::before,
+  #sidebar nav a[class~="bg-blue-50"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 2.5px;
+    border-radius: 2px;
+    background: var(--booadmin-accent);
+  }
+  #sidebar nav a[aria-current="page"] > i,
+  #sidebar nav a[class~="bg-blue-50"] > i {
+    background: transparent;
+    color: var(--booadmin-accent-hover) !important;
+  }
+  #sidebar nav a[aria-current="page"] > i::after,
+  #sidebar nav a[class~="bg-blue-50"] > i::after {
+    content: none;
+  }
+
+  /* 底部用户块：头像与菜单图标左缘对齐，登出按钮与关闭按钮同一条中线
+     （里面那层自带 8px 内边距，左右都要扣掉） */
+  #sidebar > div:last-child {
+    padding: 0.5rem calc(var(--drawer-pad) - 8px) 0.5rem calc(var(--drawer-pad) + 2px) !important;
+  }
+  #sidebar > div:last-child .space-x-1 > a {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  /* 遮罩和抽屉要压在页头之上：页头是 main 的 flex 子项，模板里的 z-10 对它生效，
+     与遮罩同级又排在后面，层级相同就会浮上来。高于页内各层（最高 250），低于弹层与通知。 */
+  #sidebar-overlay {
+    z-index: 300;
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    background: var(--moflow-mask);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: opacity 240ms ease-in, visibility 0s 240ms;
+  }
+  body.sidebar-open #sidebar-overlay {
+    opacity: 1;
+    visibility: visible;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    transition: opacity 240ms ease-out, -webkit-backdrop-filter 240ms ease-out,
+      backdrop-filter 240ms ease-out;
+  }
+  /* 抽屉打开时背景不可滚 */
+  body.sidebar-open main > div.overflow-y-auto {
+    overflow: hidden;
+  }
+}
+@media (min-width: 768px) {
+  #sidebar-overlay {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sidebar,
+  #sidebar-overlay,
+  #sidebar * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* -----------------------------------------------------------
+ * 22. 卡片视图：徽标收敛、元信息链接默认安静
+ * ----------------------------------------------------------- */
+/* 评论数：只给数字，无底色无描边。它是链接，hover 时加深到正文色。
+   dark.css 给 a.bg-discord-accent.text-white 强制加了 1px 描边和墨色文字，
+   这里多带一层 [class] 压过它。 */
+.content-card a.card-comment-badge[class] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.4rem;
+  border: 0 !important;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: transparent !important;
+  color: var(--booadmin-muted) !important;
+  transition: color 0.14s var(--moflow-ease-out);
+}
+.content-card a.card-comment-badge[class]:hover {
+  background: transparent !important;
+  color: var(--booadmin-text) !important;
+}
+.content-card a.card-comment-badge[class*="bg-gray"] {
+  background: transparent !important;
+  color: var(--booadmin-placeholder) !important;
+}
+/* 状态徽标（草稿 / 待审 / 隐藏…）：小圆角 */
+.content-card .card-badges > span {
+  border-radius: 5px;
+}
+/* 元信息里的作者 / 分类：与表格视图一致，默认次要色，悬停才亮 */
+.content-card .card-meta a {
+  color: var(--booadmin-muted) !important;
+}
+.content-card .card-meta a:hover {
+  color: var(--booadmin-accent) !important;
+}
+.content-card .card-meta i {
+  color: var(--booadmin-placeholder) !important;
+}
+/* 抽屉里的焦点环画在内侧，免得被抽屉右缘裁掉 */
+#sidebar :focus-visible {
+  outline-offset: -2px !important;
+}
+
+/* -----------------------------------------------------------
+ * 23. 登录页：左侧品牌栏与侧栏同一套纸面（login.php 的 .login-hero）
+ * ----------------------------------------------------------- */
+body.body-100 .login-hero {
+  background-color: var(--booadmin-sidebar);
+  /* 前台桌面的做法：两层极淡的暖光，不铺图 */
+  background-image:
+    radial-gradient(58% 46% at 16% 10%, var(--moflow-accent-soft), transparent 72%),
+    radial-gradient(46% 40% at 88% 94%, var(--moflow-accent-soft), transparent 72%);
+  border-right: 1px solid var(--booadmin-border);
+}
+body.body-100 .login-hero-text h1 {
+  display: inline-flex;
+  align-items: center;
+  color: var(--booadmin-text);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+body.body-100 .login-hero-text h1::before {
+  content: attr(data-mark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin-right: 14px;
+  border: 1px solid var(--moflow-line-2);
+  border-radius: var(--moflow-radius);
+  background: var(--booadmin-surface-2);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--booadmin-accent);
+}
+/* 标题末尾的朱砂句点不再是 h1 的伪元素：作为 flex 项时，标题一长它就被压成
+ * 椭圆，折行时还会飘到整块右边、跟最后一行的末字脱开。改成挂在站名 span 上
+ * （login.php 的 .login-title-text），行内跟着最后一个字走，尺寸按 em 走。 */
+body.body-100 .login-hero-text p {
+  margin-top: 0.5rem;
+  color: var(--booadmin-muted);
+  opacity: 1;
+}
+body.body-100 .login-hero-copy {
+  color: var(--moflow-fg-3);
+}
+
+/* -----------------------------------------------------------
+ * 24. 文件库卡片（.media-card）：带框的贴片
+ *     它和其它列表卡片不同：内容以缩略图为主，去卡片化的「只留底线」不适用。
+ * ----------------------------------------------------------- */
+.content-card.media-card {
+  min-height: 0 !important;
+  max-height: none !important;
+  border: 1px solid var(--booadmin-border) !important;
+  border-radius: var(--moflow-radius-lg);
+  overflow: hidden;
+}
+.content-card.media-card:hover {
+  border-color: var(--booadmin-border-strong) !important;
+  transform: none !important;
+}
+.content-card.media-card:hover .card-title {
+  color: var(--booadmin-accent);
+}
+/* 勾选框原本直接压在缩略图上，图片一亮就看不见：垫一圈纸面衬底 */
+.content-card.media-card > .card-checkbox {
+  top: 0.75rem !important;
+  left: 0.75rem !important;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 4px;
+  box-shadow: 0 0 0 5px var(--booadmin-surface);
+}
+/* 预览区不再画渐变，换成柔底；底边细线保留 */
+.content-card.media-card .card-media-preview {
+  background: var(--booadmin-surface-2);
+  border-radius: 0;
+}
+.content-card.media-card .media-preview-icon {
+  background: transparent;
+}
+.content-card.media-card .card-actions {
+  border-top-color: var(--booadmin-border) !important;
+}
+
+/* -----------------------------------------------------------
+ * 25. 零散收编：插件页、个人设置页、大面板圆角
+ * ----------------------------------------------------------- */
+/* 插件页「推荐安装」里的仓库链接：透明底细线，与次按钮一致 */
+a.moflow-chip-link {
+  color: var(--booadmin-muted);
+  border-color: var(--moflow-line-2);
+  border-radius: 6px;
+  text-decoration: none;
+}
+a.moflow-chip-link:hover {
+  color: var(--booadmin-accent-hover);
+  border-color: var(--booadmin-accent);
+  background: var(--moflow-accent-soft);
+}
+/* 个人设置页的用户组标签：朱砂柔底药丸，不再整块填实 */
+.moflow-group-badge {
+  border-radius: 999px;
+  background: var(--moflow-accent-soft) !important;
+  color: var(--booadmin-accent) !important;
+}
+/* 大面板（个人设置、备份、插件等页的白色容器）：前台的大块圆角 14px */
+div[class*="bg-white"][class*="p-6"] {
+  border-radius: var(--moflow-radius-lg);
+}
+/* 插件页的提示框与条目：模板里用内联 style 上了底色，这里补圆角 */
+div[style*="info-bg"],
+div[style*="p-3"][style*="background-color"] {
+  border-radius: var(--moflow-radius);
+}
+
+/* -----------------------------------------------------------
+ * 26. 控制台重塑：无卡片、无线条，靠留白与字号分组
+ *     照前台的约定：区块之间只有留白；整页唯一的线是区块标题下那一条；
+ *     悬停只让文字变朱砂，不加底色、描边、阴影。
+ *     结构由 admin/index.php 输出（moflow-dash-* / moflow-block / moflow-table …），
+ *     旧的控制台类名（stat-card / dashboard-* / booadmin-news-*）已不再输出。
+ * ----------------------------------------------------------- */
+
+.moflow-dash {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-bottom: 3.5rem;
+}
+
+/* 区块：标题 + 右侧次要入口，标题下一条细线 */
+.moflow-block {
+  min-width: 0;
+}
+.moflow-block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--booadmin-border);
+}
+.moflow-block-title {
+  margin: 0;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--booadmin-text);
+}
+.moflow-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  font-size: 0.8125rem;
+  color: var(--booadmin-muted) !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+.moflow-more:hover {
+  color: var(--booadmin-accent) !important;
+}
+.moflow-more i {
+  font-size: 0.7em;
+}
+.moflow-more-block {
+  margin-top: 1.25rem;
+}
+.moflow-empty {
+  margin: 1.5rem 0;
+  font-size: 0.8125rem;
+  color: var(--booadmin-placeholder);
+  text-align: center;
+}
+.moflow-empty i {
+  margin-right: 0.4rem;
+}
+
+/* 页头：日期 kicker + 衬线问候 + 一句待办，右侧主操作 */
+.moflow-dash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-top: 0.5rem;
+}
+.moflow-dash-head-text {
+  min-width: 0;
+}
+.moflow-dash-kicker {
+  margin: 0 0 0.5rem;
+  /* 中文放进等宽字体会被拉散，这里只用 sans + 字距 */
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--booadmin-placeholder);
+}
+.moflow-dash-title {
+  margin: 0;
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--booadmin-text);
+}
+.moflow-dash-sub {
+  margin: 0.6rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--booadmin-muted);
+}
+.moflow-dash-sub a {
+  margin-left: 0.75rem;
+  color: var(--booadmin-accent);
+  text-decoration: none;
+}
+.moflow-dash-sub a:hover {
+  text-decoration: underline;
+}
+.moflow-dash-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--booadmin-on-accent-button) !important;
+  background: var(--booadmin-accent-button);
+  border-radius: var(--moflow-radius);
+  text-decoration: none !important;
+  transition: background-color 0.15s ease;
+}
+.moflow-dash-cta:hover {
+  background: var(--booadmin-accent-button-hover);
+}
+.moflow-dash-cta i {
+  font-size: 0.8em;
+}
+
+/* 数据：四个数字一行，不画框线 */
+.moflow-dash-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 3.5rem;
+  margin-top: 2.75rem;
+}
+.moflow-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 3.5rem;
+  color: inherit !important;
+  text-decoration: none !important;
+}
+.moflow-stat-num {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--booadmin-text);
+  transition: color 0.15s ease;
+}
+.moflow-stat-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--booadmin-muted);
+  transition: color 0.15s ease;
+}
+.moflow-stat.is-zero .moflow-stat-num {
+  color: var(--booadmin-placeholder);
+}
+/* 待审为数且可点时才用朱砂：它是这一行里唯一「需要动作」的数据 */
+.moflow-stat.is-link .moflow-stat-num,
+.moflow-stat.is-link .moflow-stat-label {
+  color: var(--booadmin-accent);
+}
+.moflow-stat.is-link:hover .moflow-stat-num {
+  color: var(--booadmin-accent-hover);
+}
+
+/* 两栏栅格：只有图表是 2:1（饼图本来就是小图，900 就开两栏）。
+   列表区曾经在 ≥1340 也开 2:1，但标题列会被压到 476px、31 字标题就被省略号吃掉，
+   后来改成单栏长表（标记里的 .moflow-dash-lists）。原来那条 .moflow-dash-grid-lists
+   的 media 规则指向的类已经不存在，属于永不命中的死代码，这里删掉：
+   谁要恢复两栏，先确认标题列能放下 30+ 个汉字再改标记。 */
+.moflow-dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.75rem 3rem;
+  margin-top: 3.25rem;
+}
+@media (min-width: 900px) {
+  .moflow-dash-grid-charts {
+    grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr);
+  }
+}
+/* 图表：图例用页面上的小圆点，与趋势图共用一套样式。
+   高度只在 27.4 节按断点给一次（190/160 → 160/130 → 150/120）。
+   这里原来还写着 240/210 和两个断点的 200/170、200/180，全部被 27.4 覆盖；
+   而且 base 规则写在了自己的 media query 之后，连它自己的移动端降级都没生效过。 */
+.moflow-chart {
+  width: 100%;
+}
+.moflow-dash .booadmin-chart-unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 0.8125rem;
+}
+.moflow-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.75rem;
+  color: var(--booadmin-muted);
+}
+.moflow-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.moflow-legend-row {
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+.moflow-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* 最近文章：表头降级成一行小字，行间不画线 */
+.moflow-table {
+  width: 100%;
+  /* auto 布局下 nowrap 的超长标题会把整张表撑开（实测 120 字 → 1302px），
+     压过右栏、顶出视口，省略号永远不生效。fixed 布局让列宽只认表头声明，
+     标题列拿到剩余宽度，overflow:hidden 的省略号才有意义。 */
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.moflow-table thead th {
+  padding: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-align: left;
+  color: var(--booadmin-placeholder);
+  background: none !important;
+  border: 0 !important;
+}
+.moflow-table td {
+  padding: 0.6rem 0;
+  font-family: inherit;
+  vertical-align: baseline;
+  background: none !important;
+  border: 0 !important;
+}
+.moflow-table .col-title {
+  padding-right: 1.5rem;
+  /* 皮肤全局有 `table td:first-child { font-family: mono }`（特异性 0,1,2），
+     标题列要回到正文字体必须用同级的类选择器盖回去 */
+  font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    system-ui, -apple-system, sans-serif;
+}
+.moflow-table .col-title a {
+  display: block;
+  overflow: hidden;
+  color: var(--booadmin-text);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+.moflow-table .col-title a:hover {
+  color: var(--booadmin-accent);
+}
+/* 日期右对齐贴住操作列：右侧形成一条整齐的「日期 · 编辑」信息组 */
+.moflow-table .col-date {
+  width: 7rem;
+  padding-right: 1rem;
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+  font-size: 0.8125rem;
+  text-align: right;
+  color: var(--booadmin-muted);
+  white-space: nowrap;
+}
+.moflow-table thead th.col-date {
+  padding-right: 1rem;
+  text-align: right;
+  font-family: inherit;
+}
+.moflow-table .col-act {
+  width: 2.5rem;
+  text-align: right;
+}
+.moflow-table thead th.col-act {
+  text-align: right;
+}
+.moflow-table .col-empty {
+  padding: 2rem 0;
+  font-size: 0.8125rem;
+  text-align: center;
+  color: var(--booadmin-placeholder);
+}
+/* 28px：行高由它决定（td 行盒 = 按钮高 + 上下内边距），
+   32px 会把行撑到 54px；触屏端在下面的断点里恢复到 32px */
+.moflow-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--booadmin-placeholder) !important;
+  border-radius: 6px;
+  text-decoration: none !important;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.moflow-icon-btn:hover {
+  color: var(--booadmin-accent) !important;
+  background: var(--moflow-accent-soft);
+}
+
+/* 最新回复：头像 + 昵称/日期 + 「在 某文」+ 两行摘录，无框无引用线 */
+.moflow-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+.moflow-reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.moflow-reply .comment-avatar {
+  width: 2.125rem !important;
+  height: 2.125rem !important;
+  flex: 0 0 2.125rem;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.moflow-reply .comment-avatar img,
+.moflow-reply .booadmin-avatar-fallback {
+  border: 0 !important;
+  border-radius: 50%;
+}
+.moflow-reply-body {
+  flex: 1;
+  min-width: 0;
+}
+.moflow-reply-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+}
+.moflow-reply-author {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--booadmin-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.moflow-reply-date {
+  flex: 0 0 auto;
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+  font-size: 0.75rem;
+  color: var(--booadmin-placeholder);
+}
+.moflow-reply-on {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  /* 「在 某文」只是上下文，比摘录再淡一档，让正文摘录成为这一条的主角 */
+  color: var(--booadmin-placeholder);
+}
+.moflow-reply-on a {
+  color: var(--booadmin-placeholder);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.moflow-reply-on a:hover {
+  color: var(--booadmin-accent);
+}
+.moflow-reply-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--booadmin-muted);
+}
+
+/* 官方动态：三列两行，标题 + 日期，不放彩色图标 */
+.moflow-dash-news {
+  margin-top: 3.25rem;
+}
+.moflow-news {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 2.5rem;
+}
+/* 空态是网格里唯一的孩子：不铺满整行就会只落在第一列，看着像偏左 */
+.moflow-news > .moflow-empty {
+  grid-column: 1 / -1;
+}
+.moflow-news-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  text-decoration: none !important;
+}
+.moflow-news-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--booadmin-text);
+  transition: color 0.15s ease;
+}
+.moflow-news-item:hover .moflow-news-title {
+  color: var(--booadmin-accent);
+}
+.moflow-news-meta {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+  font-size: 0.75rem;
+  color: var(--booadmin-placeholder);
+}
+.moflow-news-skeleton {
+  display: block;
+  height: 0.7rem;
+  background: var(--booadmin-surface-2);
+  border-radius: 3px;
+}
+.moflow-news-skeleton-title {
+  width: 78%;
+}
+.moflow-news-skeleton-meta {
+  width: 32%;
+  height: 0.55rem;
+  margin-top: 0.35rem;
+}
+@media (max-width: 1179px) {
+  .moflow-news {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .moflow-dash {
+    padding-bottom: 2rem;
+  }
+  .moflow-dash-title {
+    font-size: 1.5rem;
+  }
+  .moflow-dash-stats {
+    justify-content: space-between;
+    gap: 1.25rem 1.5rem;
+    margin-top: 2rem;
+  }
+  .moflow-stat-num {
+    font-size: 1.5rem;
+  }
+  .moflow-dash-grid,
+  .moflow-dash-news {
+    margin-top: 2.5rem;
+  }
+  .moflow-dash-grid {
+    gap: 2.5rem;
+  }
+  .moflow-news {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 图表高度同上，统一交给 27.4 节 */
+  /* 表格挤成三列会折行：改成「标题一行 + 日期/操作一行」的堆叠行 */
+  .moflow-table,
+  .moflow-table tbody,
+  .moflow-table tr,
+  .moflow-table td {
+    display: block;
+    width: 100%;
+  }
+  .moflow-table thead {
+    display: none;
+  }
+  .moflow-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.1rem 0.75rem;
+    padding: 0.7rem 0;
+  }
+  .moflow-table td {
+    padding: 0;
+  }
+  .moflow-table .col-title {
+    grid-column: 1 / -1;
+    padding-right: 0;
+  }
+  /* 触屏上没有省略号的说法：标题最多两行 */
+  .moflow-table .col-title a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+  .moflow-table .col-date {
+    width: auto;
+    padding-right: 0;
+    text-align: left;
+  }
+  .moflow-table .col-act {
+    grid-column: 2;
+    width: auto;
+    align-self: center;
+    justify-self: end;
+  }
+  .moflow-table .col-empty {
+    grid-column: 1 / -1;
+    padding: 1.5rem 0;
+  }
+  .moflow-icon-btn {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
+/* 第 21 节的减少动态只覆盖侧栏；控制台自己加的 0.15s 颜色过渡也一并停掉 */
+@media (prefers-reduced-motion: reduce) {
+  .moflow-dash *,
+  .moflow-dash *::before,
+  .moflow-dash *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* -----------------------------------------------------------
+ * 27. 第二轮细化（2026-12-12 晚）
+ *     统计 7 天变化 / 迷你趋势柱 / 入场动效 / 侧栏收敛 / 页脚 / 登录页
+ * ----------------------------------------------------------- */
+
+/* 27.1 统计：数字下面多一行「近 7 天 +N」。
+   四个统计块高度不齐没关系：整行是 flex stretch，数字与标签都顶对齐。 */
+.moflow-stat-delta {
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: var(--booadmin-placeholder);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 27.2 趋势：七根迷你柱，PHP 直接出 HTML，不依赖 ECharts。
+   块高与右栏饼图对齐（饼 160 + 12 间距 + 18 图例 = 190）。 */
+.moflow-trend {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0 0.5rem;
+  height: 190px;
+}
+/* 一条极淡的基线：没有它，柱子悬在日期上方，读者没法判断高度从哪儿算起。
+   位置 = 日期行 18px + 间距 8px，正好压在柱子底边上。 */
+.moflow-trend::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 26px;
+  border-top: 1px solid var(--booadmin-chart-grid);
+}
+.moflow-trend.is-empty::before {
+  display: none;
+}
+.moflow-trend-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.moflow-trend-bars {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  min-height: 0;
+}
+.moflow-trend-bar {
+  display: block;
+  flex: 0 0 8px;
+  width: 8px;
+  max-height: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--booadmin-chart-posts);
+}
+.moflow-trend-bar.is-comments {
+  background: var(--booadmin-chart-comments);
+}
+/* 零值日不留空：给一根 2px 的浅色底，读者才知道「这天有数据、只是是 0」 */
+.moflow-trend-bar.is-zero {
+  height: 2px !important;
+  border-radius: 2px;
+  opacity: 0.35;
+}
+.moflow-trend-day {
+  flex: 0 0 auto;
+  text-align: center;
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+  font-size: 0.6875rem;
+  line-height: 18px;
+  color: var(--booadmin-placeholder);
+  transition: color 0.15s ease;
+}
+.moflow-trend-cell:hover .moflow-trend-day {
+  color: var(--booadmin-text);
+}
+.moflow-trend.is-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 趋势图瘦身后，饼图跟着降一档，两栏底边仍然对齐 */
+.moflow-chart {
+  height: 190px;
+}
+.moflow-chart-pie {
+  height: 160px;
+}
+/* BooAdmin 给降级占位块写死了 min-height: 200px：饼图降到 160 之后占位块会顶出容器，
+   把右栏撑高一截、两栏底边不再对齐 */
+.moflow-dash .booadmin-chart-unavailable {
+  min-height: 0 !important;
+}
+@media (max-width: 1179px) {
+  .moflow-trend {
+    height: 160px;
+  }
+  .moflow-chart-pie {
+    height: 130px;
+  }
+}
+@media (max-width: 767px) {
+  .moflow-trend {
+    height: 150px;
+  }
+  .moflow-chart-pie {
+    height: 120px;
+  }
+}
+
+/* 27.3 入场：区块错峰淡入上移，80ms 一档。
+   reduced-motion 下由文件末尾那条规则整段停掉（.moflow-dash * 全覆盖）。 */
+@keyframes moflow-dash-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.moflow-dash > * {
+  animation: moflow-dash-in 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.moflow-dash > *:nth-child(2) { animation-delay: 80ms; }
+.moflow-dash > *:nth-child(3) { animation-delay: 160ms; }
+.moflow-dash > *:nth-child(4) { animation-delay: 240ms; }
+.moflow-dash > *:nth-child(5) { animation-delay: 320ms; }
+.moflow-dash > *:nth-child(6) { animation-delay: 400ms; }
+
+/* 27.4 侧栏收敛：朱砂只留在图标块与 2.5px 左线上，文字回墨色。
+   原来悬停/选中连文字一起变朱砂，整栏扫过去一片红，和「克制」正好相反。 */
+#sidebar nav a:hover,
+#sidebar nav a:focus-visible,
+#sidebar nav a[aria-current="page"],
+#sidebar nav a[class~="bg-blue-50"] {
+  color: var(--booadmin-text) !important;
+}
+
+/* 27.5 页脚：两行收成一行、去掉顶线、字更淡（全局组件，所有后台页生效） */
+#admin-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 1.5rem;
+  padding: 1.5rem 1.5rem 1.75rem !important;
+  background: transparent !important;
+  border-top: 0 !important;
+  color: var(--booadmin-placeholder);
+}
+#admin-footer > div.mb-2 {
+  margin-bottom: 0 !important;
+}
+/* 每一段自己不许断行，折行只发生在段与段之间（手机上「Theme by / BooAdmin」被拆成两行很丑） */
+#admin-footer > div > span,
+#admin-footer > nav > a,
+#admin-footer > nav > span {
+  white-space: nowrap;
+}
+#admin-footer > nav {
+  color: var(--booadmin-placeholder);
+}
+#admin-footer > nav > span {
+  opacity: 0.5;
+}
+/* 手机上页脚那一行会折行：分隔符留在行尾很难看，改成靠间距分组 */
+@media (max-width: 767px) {
+  #admin-footer > nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 0.9rem;
+  }
+  #admin-footer > nav > span {
+    display: none;
+  }
+  #admin-footer > nav > * {
+    margin-left: 0 !important;
+  }
+}
+
+/* 27.6 图表配色：朱砂 + 三档暖中性。
+   原来的红/绿/黄/红四色在饼图里互相抢，改成「一个强调色 + 三个中性色」；
+   饼图与页面图例都读这几个变量（ECharts 用 getComputedStyle 取）。 */
+:root {
+  --booadmin-chart-posts: #c8422c;
+  --booadmin-chart-comments: #9a9186;
+  --booadmin-chart-warn: #c9a86a;
+  --booadmin-chart-danger: #5f584d;
+}
+html[data-theme="dark"] {
+  --booadmin-chart-posts: #e0523c;
+  --booadmin-chart-comments: #8d857a;
+  --booadmin-chart-warn: #c9a86a;
+  --booadmin-chart-danger: #b3aa9d;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --booadmin-chart-posts: #e0523c;
+    --booadmin-chart-comments: #8d857a;
+    --booadmin-chart-warn: #c9a86a;
+    --booadmin-chart-danger: #b3aa9d;
+  }
+}
+
+/* 27.7 登录页：左栏品牌块居中（整块水平居中、内部仍左对齐），右栏表单收紧
+ *   原来整块贴左（padding 4.5rem），而右栏表单是居中的 —— 一边「靠边」一边「居中」，
+ *   视觉重心落在左上，看着偏。改成两块同一条中轴：左栏内容块在栏内居中，
+ *   文字保持左对齐（做成海报式大标题会跟右栏的左对齐表单打架）。 */
+.moflow-login {
+  background: var(--booadmin-bg);
+}
+body.body-100 .login-hero {
+  align-items: center;
+  padding: 4rem;
+}
+body.body-100 .login-hero-text {
+  /* 宽度跟着内容走（上限 30rem / 栏宽）：块本身由 align-items:center 居中，
+     若写 width:100%，块是居中的但文字贴着块左边，看起来还是偏左。
+     上限里必须带 100%，否则站名很长时 max-content 会撑出内边距。 */
+  width: max-content;
+  max-width: min(30rem, 100%);
+  padding: 0 !important;
+  text-align: left;
+}
+body.body-100 .login-hero-text .login-kicker {
+  margin: 0 0 1.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  color: var(--moflow-fg-3);
+}
+body.body-100 .login-hero-text h1 {
+  margin: 0;
+  font-size: 2.75rem;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+body.body-100 .login-hero-text h1::before {
+  flex: 0 0 60px;
+  width: 60px;
+  height: 60px;
+  margin-right: 18px;
+  font-size: 2rem;
+}
+body.body-100 .login-hero-text .login-title-text {
+  /* 站名 + 句点同一行内排版：折行时句点跟着末字，不会被拉到块右边缘 */
+  display: inline;
+}
+body.body-100 .login-hero-text .login-title-text::after {
+  content: "";
+  display: inline-block;
+  width: 0.22em;
+  height: 0.22em;
+  margin-left: 0.26em;
+  /* 行内块的底边默认落在基线上，正好是句号的位置；抬 0.04em 免得视觉上偏下 */
+  vertical-align: 0.04em;
+  border-radius: 50%;
+  background: var(--booadmin-accent);
+}
+body.body-100 .login-hero-text .login-desc {
+  margin: 1.25rem 0 0;
+  max-width: 26em;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--booadmin-muted);
+}
+body.body-100 .login-hero-copy {
+  left: 4.5rem;
+  right: 4.5rem;
+  bottom: 3rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--moflow-fg-3);
+}
+/* 中窄屏：标题和图标一起缩一档，免得「Hello World」被折成两行
+ *（折行了句点虽然还在右下，但标题本身被拆开更难看）。
+ * 必须排在上面的 h1 规则之后，否则特异性相同、被后者盖回去。 */
+@media (max-width: 1279px) {
+  body.body-100 .login-hero-text h1 {
+    font-size: 2.25rem;
+  }
+  body.body-100 .login-hero-text h1::before {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    margin-right: 14px;
+    font-size: 1.6rem;
+  }
+}
+@media (max-width: 900px) {
+  body.body-100 .login-hero {
+    padding: 2.5rem 2rem;
+  }
+  body.body-100 .login-hero-text h1 {
+    font-size: 1.75rem;
+  }
+  body.body-100 .login-hero-text h1::before {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    margin-right: 12px;
+    font-size: 1.35rem;
+  }
+  body.body-100 .login-hero-copy {
+    left: 2rem;
+    right: 2rem;
+    bottom: 1.75rem;
+  }
+}
+
+.login-panel {
+  background: var(--booadmin-surface);
+}
+/* 登录页输入框：autofocus 时浏览器会额外画一圈 1px 近黑 outline（这里本来就有
+   朱砂描边 + 3px 柔光），浅色下像多了一道黑框，去掉这层，保留描边与柔光 */
+body.body-100 .login-field :is(input, textarea):focus {
+  outline: none;
+}
+.login-form {
+  width: 100%;
+  max-width: 24rem;
+}
+.login-form h2 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.login-sub {
+  margin: 0.5rem 0 2.25rem;
+  font-size: 0.9375rem;
+  color: var(--booadmin-muted);
+}
+.login-field {
+  margin-bottom: 1.25rem;
+}
+.login-field label,
+.login-field-head label {
+  font-size: 0.8125rem;
+  color: var(--booadmin-muted);
+}
+.login-field > label,
+.login-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.login-field-head a {
+  font-size: 0.8125rem;
+  color: var(--booadmin-accent);
+  text-decoration: none;
+}
+.login-field-head a:hover {
+  color: var(--booadmin-accent-hover);
+}
+.login-field input[type="text"],
+.login-field input[type="password"] {
+  display: block;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px !important;
+  font-size: 0.9375rem;
+}
+.login-remember {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+  font-size: 0.875rem;
+  color: var(--booadmin-muted);
+}
+.login-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 46px;
+  border: 1px solid var(--booadmin-accent-button-border);
+  border-radius: var(--moflow-radius);
+  background: var(--booadmin-accent-button);
+  color: var(--booadmin-on-accent-button);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  transition: background-color 0.15s ease;
+}
+.login-submit:hover {
+  background: var(--booadmin-accent-button-hover);
+}
+.login-passkey {
+  margin-top: 0.75rem;
+}
+/* Passkey 是次要入口：描边按钮。两个通栏朱砂按钮叠在一起太重。
+   带 ID 是为了压过 Passkey 插件自带的 #passkey-login-btn 样式。 */
+.login-form #passkey-login-btn {
+  background: transparent !important;
+  border: 1px solid var(--moflow-line-2) !important;
+  color: var(--booadmin-accent) !important;
+  font-size: 0.9375rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em;
+}
+.login-form #passkey-login-btn:hover {
+  background: var(--moflow-accent-soft) !important;
+}
+.login-alt {
+  margin: 1.75rem 0 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--booadmin-muted);
+}
+.login-alt a {
+  color: var(--booadmin-accent);
+  text-decoration: none;
+}
+.login-alt a:hover {
+  color: var(--booadmin-accent-hover);
+}
+/* 手机上没有左栏：品牌标识挪到表单顶部 */
+.login-brand {
+  display: none;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 2.25rem;
+}
+.login-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--moflow-line-2);
+  border-radius: var(--moflow-radius);
+  background: var(--booadmin-surface-2);
+  font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--booadmin-accent);
+}
+.login-brand-name {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--booadmin-text);
+}
+/* 站名后的朱砂句点：桌面上挂在 .login-title-text 上（3024），手机品牌块没有
+   左栏标题，句点补在这里，尺寸按 em 跟随 15px 字号 */
+.login-brand-name::after {
+  content: "";
+  display: inline-block;
+  width: 0.28em;
+  height: 0.28em;
+  margin-left: 0.4em;
+  vertical-align: 0.06em;
+  border-radius: 50%;
+  background: var(--booadmin-accent);
+}
+@media (max-width: 767px) {
+  .login-brand {
+    display: flex;
+  }
+  .login-panel {
+    align-items: flex-start;
+  }
+  .login-form {
+    padding-top: 2.5rem;
+  }
+}
+/* 大屏上再放大一档：1920 宽时 44px 的标题在 960px 宽的左栏里偏小 */
+@media (min-width: 1600px) {
+  body.body-100 .login-hero {
+    padding: 5rem 6rem;
+  }
+  body.body-100 .login-hero-text h1 {
+    font-size: 3.25rem;
+  }
+  body.body-100 .login-hero-text h1::before {
+    flex: 0 0 68px;
+    width: 68px;
+    height: 68px;
+    font-size: 2.25rem;
+  }
+  body.body-100 .login-hero-copy {
+    left: 6rem;
+    right: 6rem;
+    bottom: 3.5rem;
+  }
+}
+
+/* 27.8 列表区：左右并排改成上下堆叠。
+   并排时两栏都窄（1440 下标题列约 690px、回复栏约 359px；1340 下 476 / 326），
+   长标题被省略号吃掉、回复摘录折成三行，视觉上很挤。
+   堆叠后文章表拿到整行 1126px，回复改两列网格、每条约 550px，密度立刻降下来。
+   （第 26 节里 `.moflow-dash-grid-lists` 的 1340 两栏断点从此不再被页面引用。） */
+.moflow-replies {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem 3rem;
+}
+/* 空态是网格里唯一的孩子：不铺满整行就会只落在第一列 */
+.moflow-replies > .moflow-empty {
+  grid-column: 1 / -1;
+}
+@media (min-width: 900px) {
+  .moflow-replies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 登录页的动效与控制台同一套克制口径 */
+@media (prefers-reduced-motion: reduce) {
+  .moflow-login *,
+  .moflow-login *::before,
+  .moflow-login *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* 27.9 最近文章：补「分类 / 字数 / 阅读」三列（第四轮）。
+   原来标题与日期之间是一大段空白，右侧多几列定宽列后标题列相应收窄，
+   整行有了信息密度，分隔线仍然只有表头那一条。 */
+.moflow-table .col-cat {
+  width: 8rem;
+  padding-right: 1rem;
+  font-size: 0.8125rem;
+  color: var(--booadmin-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.moflow-table .col-num {
+  width: 4.25rem;
+  padding-right: 1rem;
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--booadmin-muted);
+  white-space: nowrap;
+}
+/* 表头是中文，不能落进等宽字体里被拉散 */
+.moflow-table thead th.col-num {
+  padding-right: 1rem;
+  text-align: right;
+  font-family: inherit;
+}
+/* 一篇文章有多个分类时只显示第一个，其余折成 +N（完整名单在 title 里） */
+.moflow-table .moflow-cat-more {
+  margin-left: 0.25rem;
+  color: var(--booadmin-placeholder);
+}
+.moflow-table .moflow-cat-none {
+  color: var(--booadmin-placeholder);
+}
+/* 手机上整行是堆叠网格，这三列直接收掉：标题 + 日期 + 操作已经够用 */
+@media (max-width: 767px) {
+  .moflow-table .col-cat,
+  .moflow-table .col-num {
+    display: none;
+  }
+}
+
+/* 27.10 账号块：侧栏底部（第四轮）。
+   第一版把它挪进了内容区页脚的最右端；用户要的是「固定在当前视窗的左下角」，
+   所以它回到侧栏，由 27.13 保证它沉在侧栏最底。 */
+.moflow-rail-account {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 4.5rem;
+  padding: 0.75rem 1rem 1rem;
+  color: var(--booadmin-placeholder);
+}
+.moflow-rail-account .user-avatar {
+  width: 1.75rem !important;
+  height: 1.75rem !important;
+  flex: 0 0 1.75rem;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.moflow-rail-account .user-avatar img,
+.moflow-rail-account .booadmin-avatar-fallback {
+  border: 0 !important;
+  border-radius: 50%;
+}
+.moflow-rail-account-text {
+  min-width: 0;
+  margin: 0;
+  line-height: 1.4;
+}
+.moflow-rail-user {
+  display: block;
+  overflow: hidden;
+  color: var(--booadmin-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.moflow-rail-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--booadmin-placeholder);
+  white-space: nowrap;
+}
+.moflow-rail-dot {
+  opacity: 0.5;
+}
+.moflow-rail-logout {
+  color: var(--booadmin-muted);
+}
+.moflow-rail-logout:hover {
+  color: var(--booadmin-accent);
+}
+
+/* 27.11 侧栏关闭按钮：标记里写了 md:hidden，但第 6 节用 ID 选择器给了 display: inline-flex，
+   特异性压过 Tailwind 的 md:hidden，于是桌面端也常驻一个 ×。
+   桌面端侧栏是常驻的，点它会把侧栏推走，而且没有恢复入口（resize 只在跨越 768 断点时才还原），
+   所以桌面端直接隐藏。 */
+@media (min-width: 768px) {
+  #sidebar-toggle {
+    display: none;
+  }
+}
+
+/* 27.12 手机页脚第一段：项目符号在折行时会留在行尾（「…版本 1.3.0 ·」）。
+   和 nav 那组同样的处理：隐藏符号，改用间距分组。 */
+@media (max-width: 767px) {
+  #admin-footer > div.mb-2 {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 0.9rem;
+  }
+  #admin-footer > div.mb-2 > span.mx-2 {
+    display: none;
+  }
+}
+
+/* 27.13 账号块沉到侧栏最底 = 当前视窗的左下角（第四轮）。
+   第一版把账号块挪进了内容区页脚的最右端；用户要的是「固定在当前视窗的左下角」，
+   也就是侧栏（position: fixed、视口高）的最底，滚到哪儿都在。
+   侧栏是 flex 纵向：品牌头 + 导航（flex-1）+ 账号块；账号块 margin-top: auto 兜底沉底
+   （手机抽屉里导航是 flex: 0 0 auto，靠这条把账号块推到抽屉底部）。 */
+.moflow-rail-account {
+  margin-top: auto;
+}
+
+/* -----------------------------------------------------------
+ * 28. 侧栏悬停：只在真有指针的设备上生效
+ *     触屏点按后 :hover 会一直粘在手指那一项上（Android Chrome / iOS Safari
+ *     都一样），旧页的 [aria-current] 与新页的 :hover 于是各亮一块 —— 用户
+ *     看到的「两个橘色高亮块」就是这么来的。选中态只认 aria-current（第 21 节），
+ *     hover 收进能力查询里，前台同款写在 style.css:754 @media (hover: hover)。
+ * ----------------------------------------------------------- */
+@media (hover: hover) {
+  /* 桌面：高亮只落 28px 图标块，文字回到墨色（与 27.4 一致） */
+  #sidebar nav a:hover {
+    color: var(--booadmin-text) !important;
+  }
+  #sidebar nav a:hover > i {
+    background: var(--moflow-accent-soft);
+    color: var(--booadmin-accent) !important;
+  }
+}
+/* 抽屉（<768）里 hover 是整行预览：用纸面中性色，不与朱砂选中块撞色 */
+@media (hover: hover) and (max-width: 767px) {
+  #sidebar nav a:hover {
+    background: var(--booadmin-surface-2) !important;
+  }
+  #sidebar nav a:hover > i {
+    background: transparent;
+    color: var(--booadmin-text) !important;
+  }
+}
+/* 键盘焦点用描边表达，不复用选中的填充色：否则 Tab 到另一项又是一块橘色 */
+#sidebar nav a:focus-visible {
+  background: transparent !important;
+  outline: 2px solid var(--booadmin-accent);
+  outline-offset: -2px;
+}
+
+/* -----------------------------------------------------------
+ * 29. 设置页的单选 / 勾选行：控件与文字垂直居中对齐
+ *     结构是 <li><label class="typecho-label">标题</label>
+ *     <span><input><label for>关闭</label></span>…</li>。
+ *     BooAdmin 的 style.css 把 label 和 input 都设成 display:block，
+ *     span 却是 inline-flex 且按基线排版：21px 行盒的文字中心比 16px 的
+ *     控件中心高 4px（profile 与各 options 页 9 个控件实测一致偏 4px）。
+ *     改回 inline-block + 垂直居中后中心差 0，行高从 29px 收到 19px。
+ * ----------------------------------------------------------- */
+.typecho-reform-style li > span:has(> input[type="radio"], > input[type="checkbox"]) {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+.typecho-reform-style li > span:has(> input[type="radio"], > input[type="checkbox"]) > input {
+  display: inline-block !important;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.typecho-reform-style li > span:has(> input[type="radio"], > input[type="checkbox"]) > label {
+  display: inline-block !important;
+  margin: 0 0 0 8px;
+  line-height: 1.35;
+}
+
+/* -----------------------------------------------------------
+ * 30. 撰写 / 创建页：单层滚动、正文随内容长高、专注全屏
+ * ----------------------------------------------------------- */
+
+/* 30.1 解除裁剪。main 的 overflow-hidden 与两层内层的 overflow-y:auto 会把
+ *      顶部「预览 / 保存草稿 / 发布」条包成「不会滚的裁剪容器」，
+ *      position:sticky 形同虚设：滚 400px 后它的 top 是 -328，直接滚出屏幕。
+ *      解开之后 sticky 才相对视口生效（1280 与 390 两个宽度都实测过）。
+ *      选择器要写成 main.write-screen …：style.css 里有一条
+ *      `main.write-screen > div.flex-1 { overflow: hidden visible !important }`
+ *      压着这一层，特异性不够就改不动。 */
+main.write-screen,
+main.write-screen > div.flex-1,
+main.write-screen > .flex-1.overflow-y-auto,
+main.write-screen form > div.flex-1,
+main.write-screen form > div.flex-1.overflow-y-auto,
+main.write-screen .moflow-editor-shell {
+  overflow: visible !important;
+}
+/* 上面解开 overflow 后，21 节「抽屉打开时 main > div.overflow-y-auto 停滚」的锁
+   就落空了（撰写页的滚动其实在 body 上），这里把锁直接落在 body。 */
+@media (max-width: 767px) {
+  body.sidebar-open {
+    overflow: hidden !important;
+  }
+}
+
+/* 30.2 正文框自动增高（手机）。原来是内联 350px + overflow:auto，写长文时
+ *      变成「350px 小窗内滚 + 页面整页滚」两层滚动，手指落在正文上先滚文本框、
+ *      滚到边界才带动页面。高度改由 editor-js.php 随内容重算，
+ *      内滚在自动增高生效时关掉，整页只有一层滚动。
+ *      抓手 .resize 只有鼠标事件，触屏拖不动（见 editor-js.php 里的 pointer 补丁）。
+ */
+@media (max-width: 767px) {
+  html.moflow-autogrow #text {
+    overflow-y: hidden !important;
+  }
+}
+/* 桌面保留 350px + 内滚（Typecho 习惯），抓手可拖 */
+.resize {
+  touch-action: none; /* 补 pointer 拖拽时不要让页面跟着滚 */
+}
+
+/* 30.3 专注全屏：只把「工具栏 + 正文」铺满视口 —— 手机上一屏里标题、固定链接、
+ *      工具栏、正文各占一块，写长段要不停上下找位置。标题与固定链接在全屏里隐藏。 */
+body.moflow-zen {
+  overflow: hidden !important;
+}
+body.moflow-zen .moflow-editor-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 260; /* 高于页面与页头，低于抽屉（310）与弹层 */
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  /* 16 节给 .moflow-editor-shell 写了 background: transparent !important，
+     30.1 又解了它的 overflow；全屏这一层要把两样都收回来 */
+  overflow: hidden !important;
+  background: var(--booadmin-surface) !important;
+  border: 0;
+  border-radius: 0;
+}
+/* 全屏只留工具栏与正文：标题、固定链接、自定义字段都不进画面 */
+body.moflow-zen #title,
+body.moflow-zen .moflow-editor-shell > p,
+body.moflow-zen #custom-field {
+  display: none !important;
+}
+body.moflow-zen #wmd-button-bar {
+  flex: 0 0 auto;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.25rem;
+  border-bottom: 1px solid var(--booadmin-border);
+}
+body.moflow-zen #wmd-editarea {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 0.75rem 1rem calc(2rem + env(safe-area-inset-bottom));
+}
+body.moflow-zen #text {
+  height: auto !important;
+  min-height: 100%;
+  overflow-y: hidden !important;
+}
+body.moflow-zen #wmd-preview {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 全屏开关：占工具栏里原「全屏」按钮那一格（第 2 行第 7 格），
+ * 与其它工具同一套 26px 方格 / 34px 触屏高，所以 7 列网格仍是满的两行。 */
+.moflow-zen-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--booadmin-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--moflow-radius);
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: color 0.14s var(--moflow-ease-out), background-color 0.14s var(--moflow-ease-out);
+}
+.moflow-zen-toggle:hover {
+  color: var(--booadmin-accent);
+  background: var(--moflow-accent-soft);
+}
+@media (max-width: 767px) {
+  /* grid 子项：宽度撑满格子，图标居中，触屏高度与其它按钮一致 */
+  #wmd-button-bar .wmd-button-row .moflow-zen-toggle {
+    width: auto;
+    height: 34px;
+  }
+}
+
+/* -----------------------------------------------------------
+ * 29. 计数徽章：数字不是操作，也不是强调点
+ *     分类/文章数、用户卡的帖子数、卡片里的评论数，统一只留数字：
+ *     无底色、无描边、muted 色。它们是链接，hover 时加深到正文色即可。
+ * ----------------------------------------------------------- */
+.typecho-list-table td .bg-discord-accent,
+.typecho-list-table td a[class*="bg-discord-accent"],
+.content-card a.card-comment-badge[class] {
+  background-color: transparent !important;
+  border: 0 !important;
+  color: var(--booadmin-muted) !important;
+  font-variant-numeric: tabular-nums;
+}
+.typecho-list-table td a[class*="bg-discord-accent"]:hover,
+.content-card a.card-comment-badge[class]:hover {
+  background-color: transparent !important;
+  color: var(--booadmin-text) !important;
+}
+
+/* 关于弹层改成单栏后，条目文字仍继承页脚的 text-align:center，长句居中不好读 */
+.booadmin-copyright-popup .support-points li { text-align: left; }
+.booadmin-copyright-popup .main-copy { text-align: left; }
