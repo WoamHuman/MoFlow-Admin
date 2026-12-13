@@ -4258,28 +4258,23 @@ html[data-density="compact"] .content-card .card-header {
 /* ------------------------------------------------------------------
    只读演示账号（admin/common.php 里 MOFLOW_READONLY）
 
-   隐藏的只是「写入口」：顶部无参数的新增按钮、行内带图标的编辑 / 新增子页面。
-   列表标题本身也是编辑链接，不能按 href 一刀切 —— 那样标题会跟着消失。
-   这些入口点进去本来也会 403，藏掉只是省一次试错。
-   :has 不支持时的退化结果是按钮照常显示，不影响功能。
+   页面全部可看，包括编辑器与设置页；写操作由插件 MoFlowReadOnly 在
+   /action/* 入口拦下。这里只藏「纯粹是写操作、没有浏览价值」的按钮：
+   删除、标为垃圾、批量操作、各类 /action/ 链接（退出登录除外）。
+   编辑 / 新增这类能进界面的入口保留，点进去看得见，保存时才会被拒。
    ------------------------------------------------------------------ */
-body.moflow-readonly a[href$="write-post.php"],
-body.moflow-readonly a[href$="write-page.php"],
-body.moflow-readonly a:has(> .fa-edit),
-body.moflow-readonly a:has(> .fa-plus),
-body.moflow-readonly a:has(> .fa-trash),
-body.moflow-readonly a:has(> .fa-eye-slash),
-/* 分类 / 标签的行内编辑入口是绝对地址，不能用 ^= 前缀匹配 */
-body.moflow-readonly a[href*="category.php?mid="],
-body.moflow-readonly a[href*="category.php?parent="],
-body.moflow-readonly a[href*="manage-tags.php?mid="],
-/* 所有 /action/ 链接都是写操作（删除、刷新、设为默认、审核…），退出登录除外 */
-body.moflow-readonly a[href*="/action/"]:not([href*="action/logout"]),
-/* 评论：回复 / 标为垃圾 / 删除，以及批量栏里的操作按钮 */
 body.moflow-readonly .operate-reply,
 body.moflow-readonly .operate-spam,
 body.moflow-readonly .operate-delete,
 body.moflow-readonly .operate-approve,
-body.moflow-readonly .btn-operate {
+body.moflow-readonly .btn-operate,
+/* 行内的删除 / 隐藏 / 垃圾标记（图标按钮） */
+body.moflow-readonly a:has(> .fa-trash),
+body.moflow-readonly a:has(> .fa-trash-alt),
+body.moflow-readonly a:has(> .fa-eye-slash),
+body.moflow-readonly a:has(> .fa-ban),
+body.moflow-readonly button:has(> .fa-trash),
+body.moflow-readonly button:has(> .fa-trash-alt),
+body.moflow-readonly a[href*="/action/"]:not([href*="action/logout"]) {
   display: none !important;
 }

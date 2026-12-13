@@ -54,11 +54,10 @@ try {
  */
 $moflowReadonlyUser = trim((string) ($options->moflowReadonlyUser ?? ''));
 if ($moflowReadonlyUser !== '' && $user->hasLogin() && $user->name === $moflowReadonlyUser) {
-    $moflowScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
-    // 这些页面一打开就是在编辑，GET 也不放行
-    $moflowEditPages = ['write-post.php', 'write-page.php', 'post.php', 'page.php', 'category.php', 'media.php'];
+    // 只读账号能打开所有页面（含编辑器、设置、外观），写操作由这里和
+    // MoFlowReadOnly 插件两层拦截 —— 插件挂在 index.php:begin，管住所有
+    // 提交到 /action/* 的请求，那是这块拦不到的地方。
     $moflowIsWrite = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST'
-        || in_array($moflowScript, $moflowEditPages, true)
         || isset($_GET['action']) || isset($_POST['action']);
 
     if ($moflowIsWrite) {
