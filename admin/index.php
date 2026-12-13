@@ -6,9 +6,8 @@ include 'menu.php';
 $stat = \Widget\Stat::alloc();
 
 // 权限预检查
-// 只读演示账号不显示写入口
-$moflowReadonly = defined('MOFLOW_READONLY') && MOFLOW_READONLY;
-$canWrite = $user->pass('contributor', true) && !$moflowReadonly;
+// 只读演示账号也显示写入口：点进去能看完整编辑器界面，发布时才被拦
+$canWrite = $user->pass('contributor', true);
 $canEdit  = $user->pass('editor', true);
 
 /**

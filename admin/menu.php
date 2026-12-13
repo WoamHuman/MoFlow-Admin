@@ -37,11 +37,6 @@ $settingsPages = ['options-general.php', 'options-discussion.php', 'options-read
 $currentFile = basename(strval($_SERVER['SCRIPT_NAME']));
 $inSettingsPage = in_array($currentFile, $settingsPages, true);
 
-// 只读演示账号：不显示「撰写」分组 —— 点进去也会被 common.php 的只读拦截挡掉
-if (defined('MOFLOW_READONLY') && MOFLOW_READONLY) {
-    unset($menuConfig['撰写']);
-}
-
 // 按权限过滤，仅保留用户可访问的分组与项目
 $visibleMenu = [];
 foreach ($menuConfig as $label => $items) {
