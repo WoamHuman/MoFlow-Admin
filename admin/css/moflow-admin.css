@@ -3711,11 +3711,15 @@ main.write-screen .moflow-editor-shell {
   overscroll-behavior: contain;
 }
 /* 正文框：只在真正编辑（聚焦、出现朱砂内框）时才把滚动留在框内。
-   未聚焦时 overflow 由 editor-js.php 置为 hidden，手势落回页面 ——
-   手指在正文上滑就是滚页面，而不是先被一个没在编辑的框吃掉。
+   未聚焦时 editor-js.php 给它挂 .is-idle：overflow hidden + pointer-events none，
+   触摸直接落到页面上 —— 只改 overflow 时，iOS / 部分 WebView 仍会把
+   textarea 当滚动容器吞掉手势；点哪都由 .editor-container 代理成聚焦。
    （用 JS 切换而不是 :not(:focus)：WebView 里文档无焦点时 :focus 不匹配） */
 #text {
   overscroll-behavior: contain;
+}
+#text.is-idle {
+  pointer-events: none;
 }
 /* 预览模式：图标行（B/I/…）只是 visibility:hidden，仍占两行高度，
    预览正文上方会空出一大块，tab 看起来像浮在正文上。折起来。 */

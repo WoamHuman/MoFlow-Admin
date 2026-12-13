@@ -104,8 +104,14 @@
 
         function syncScrollLock () {
             if (zen || document.body.classList.contains('fullscreen')) {
-                return; // 全屏里由 CSS 的 flex 链管
+                // 全屏里由 CSS 的 flex 链管，正文要能直接点
+                ta.classList.remove('is-idle');
+                ta.style.overflowY = '';
+                return;
             }
+            // 未聚焦：不接管触摸（.is-idle 里 pointer-events:none）+ 不滚内容，
+            // 手指落上去就是滚页面；点一下由容器代理聚焦
+            ta.classList.toggle('is-idle', !inputFocused);
             ta.style.overflowY = inputFocused ? 'auto' : 'hidden';
         }
 
@@ -117,6 +123,16 @@
             inputFocused = false;
             syncScrollLock();
         });
+
+        // 未聚焦时 textarea 不接收触摸，点在正文区域由容器转成聚焦
+        if (ta.parentElement) {
+            ta.parentElement.addEventListener('click', function () {
+                if (!inputFocused) {
+                    ta.focus();
+                }
+            });
+        }
+
         syncScrollLock();
 
         if (typeof narrow.addEventListener === 'function') {
