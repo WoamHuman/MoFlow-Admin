@@ -36,6 +36,9 @@ $header = '
     if (saved !== "light" && saved !== "dark") saved = read(KEY);
     var theme = (saved === "light" || saved === "dark") ? saved : "dark";
     document.documentElement.setAttribute("data-theme", theme);
+    // 列表密度：同样在首帧前定下来，否则刷新时列表行高会跳一下
+    var density = read("moflow_list_density");
+    document.documentElement.setAttribute("data-density", density === "compact" ? "compact" : "comfortable");
     // 主题切换按钮：统一注入各页顶栏，避免逐页改模板
     document.addEventListener("DOMContentLoaded", function () {
         var header = document.querySelector("header.h-16");

@@ -3,6 +3,27 @@
 $(document).ready(function () {
     // 自定义字段
     var fieldToDelete = null;
+    var fieldsGroup = document.getElementById('moflow-fields-group');
+    var fieldsCount = fieldsGroup ? fieldsGroup.querySelector('.moflow-fields-count') : null;
+
+    // 摘要上的字段数：服务端已渲染初始值，这里只负责增删后的同步
+    function syncFieldCount () {
+        if (!fieldsCount) {
+            return;
+        }
+
+        var count = $('#custom-field .fields .field').length;
+        fieldsCount.textContent = count;
+        fieldsCount.setAttribute('data-count', count);
+        fieldsCount.hidden = count === 0;
+    }
+
+    // 折叠状态下点「添加字段」：先展开，否则新字段加在看不见的地方
+    function ensureGroupOpen () {
+        if (fieldsGroup && !fieldsGroup.open) {
+            fieldsGroup.open = true;
+        }
+    }
 
     function attachDeleteEvent (el) {
         $('.btn-delete', el).click(function () {
@@ -15,6 +36,7 @@ $(document).ready(function () {
                     if (fieldToDelete) {
                         fieldToDelete.fadeOut(function () {
                             $(this).remove();
+                            syncFieldCount();
                         });
                         fieldToDelete = null;
                     }
@@ -29,6 +51,7 @@ $(document).ready(function () {
     });
 
     $('#custom-field button.operate-add').click(function () {
+        ensureGroupOpen();
           var html = '<div class="field group bg-gray-50 p-3 border border-gray-200 relative hover:border-discord-accent transition-colors">'
                  + '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-2">'
                  + '<div class="md:col-span-2">'
@@ -54,6 +77,7 @@ $(document).ready(function () {
             el = $(html).hide().appendTo('#custom-field .fields').fadeIn();
 
         attachDeleteEvent(el);
+        syncFieldCount();
     });
 });
 </script>

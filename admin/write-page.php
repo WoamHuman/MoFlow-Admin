@@ -165,7 +165,8 @@ while ($parents->next()) {
                         <?php include 'custom-fields.php'; ?>
                     </div>
                     
-                    <div class="flex items-center justify-between mb-8 px-1">
+                    <!-- 原按钮与隐藏字段仍保留在表单内供顶部操作条代理和保存脚本使用，但不再重复显示。 -->
+                    <div class="moflow-write-source-actions" hidden>
                         <div class="moflow-write-footer flex items-center space-x-3 ml-auto">
                             <input type="hidden" name="do" value="publish" />
                             <input type="hidden" name="cid" value="<?php $page->cid(); ?>"/>

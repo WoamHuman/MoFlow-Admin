@@ -594,6 +594,61 @@ if ($booadminCompatNeo) {
             });
 
             // ========================================
+            // 列表密度（舒适 / 紧凑）
+            // 与「表格/卡片」视图模式互不影响：密度只管行高留白，视图管结构。
+            // 记忆存在 localStorage 的 moflow_list_density，header.php 里的早期脚本
+            // 会在首帧前把 data-density 写到 <html> 上，避免刷新时行高跳一下。
+            // ========================================
+            define('list-density', function() {
+                var KEY = 'moflow_list_density';
+                var root = document.documentElement;
+
+                function read() {
+                    try {
+                        return localStorage.getItem(KEY);
+                    } catch (e) {
+                        return null;
+                    }
+                }
+
+                function write(value) {
+                    try {
+                        localStorage.setItem(KEY, value);
+                    } catch (e) {
+                        // 忽略 localStorage 错误
+                    }
+                }
+
+                function normalize(value) {
+                    return value === 'compact' ? 'compact' : 'comfortable';
+                }
+
+                function apply(mode) {
+                    var isCompact = mode === 'compact';
+
+                    root.setAttribute('data-density', mode);
+                    $('.density-toggle .btn-density-comfortable')
+                        .toggleClass('active', !isCompact)
+                        .attr('aria-pressed', isCompact ? 'false' : 'true');
+                    $('.density-toggle .btn-density-compact')
+                        .toggleClass('active', isCompact)
+                        .attr('aria-pressed', isCompact ? 'true' : 'false');
+                }
+
+                $('.density-toggle').on('click', 'button', function(e) {
+                    e.preventDefault();
+                    var mode = $(this).hasClass('btn-density-compact') ? 'compact' : 'comfortable';
+
+                    write(mode);
+                    apply(mode);
+
+                    return false;
+                });
+
+                apply(normalize(read()));
+            });
+
+            // ========================================
             // 视图模式切换（表格/卡片）
             // ========================================
             define('view-mode', function() {

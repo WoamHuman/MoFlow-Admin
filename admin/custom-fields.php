@@ -3,9 +3,20 @@
 $fields = isset($post) ? $post->getFieldItems() : $page->getFieldItems();
 $defaultFields = isset($post) ? $post->getDefaultFieldItems() : $page->getDefaultFieldItems();
 ?>
-<div class="border-t border-gray-100 mt-6 pt-6" id="custom-field">
-    <div class="flex items-center justify-between mb-4">
-        <h3 class="text-sm font-bold text-gray-700"><?php _e('自定义字段'); ?></h3>
+<?php
+// 自定义字段整组默认折叠：字段是低频操作，但展开必须一眼能找到。
+// 折叠外壳放在这里而不是模板里，页面页（write-page.php）也一起受益。
+$fieldCount = count($fields) + count($defaultFields);
+?>
+<details class="moflow-write-group moflow-write-group--folded moflow-fields-group" id="moflow-fields-group">
+    <summary class="moflow-write-group-title moflow-write-group-summary">
+        <span><?php _e('自定义字段'); ?></span>
+        <span class="moflow-fields-count" data-count="<?php echo (int) $fieldCount; ?>"<?php if ($fieldCount === 0): ?> hidden<?php endif; ?>><?php echo (int) $fieldCount; ?></span>
+        <i class="fas fa-chevron-right moflow-write-group-chevron" aria-hidden="true"></i>
+    </summary>
+
+    <div class="moflow-write-group-body" id="custom-field">
+    <div class="flex items-center justify-end mb-3">
         <button type="button" class="operate-add text-xs text-discord-accent hover:underline flex items-center">
             <i class="fas fa-plus mr-1"></i> <?php _e('添加字段'); ?>
         </button>
@@ -83,4 +94,5 @@ $defaultFields = isset($post) ? $post->getDefaultFieldItems() : $page->getDefaul
         <i class="fas fa-info-circle mr-1"></i>
         <?php _e('自定义字段可以扩展你的模板功能, 使用方法参见 <a href="https://docs.typecho.org/guide/content/custom-fields" target="_blank" class="text-discord-accent hover:underline">帮助文档</a>'); ?>
     </div>
-</div>
+    </div>
+</details>

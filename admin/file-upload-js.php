@@ -132,6 +132,16 @@ $(document).ready(function() {
         li.effect('highlight', {color : highlightDanger}, 2000, function () {
             $(this).remove();
         });
+
+        // 编辑器侧（粘贴 / 拖拽上传）需要清掉正文里的占位并给出可见提示；
+        // 附件面板只更新自己列表里的那一行，别的 tab 里看不到
+        if (typeof Typecho.uploadError === 'function') {
+            try {
+                Typecho.uploadError(type, file);
+            } catch (err) {
+                // 清理失败不应影响附件面板的错误展示
+            }
+        }
     }
 
     // 附件标题、体积等来自服务端返回，同样用 text / attr 写入，避免拼接注入
@@ -171,7 +181,8 @@ $(document).ready(function() {
         attachDeleteEvent($li);
         updateAttachmentNumber();
 
-        Typecho.uploadComplete(attachment);
+        // file 一并传出：编辑器侧要靠它判断这次上传是否由「粘贴 / 拖拽」发起（带占位 token）
+        Typecho.uploadComplete(attachment, file);
     }
 
     Typecho.uploadFile = (function () {

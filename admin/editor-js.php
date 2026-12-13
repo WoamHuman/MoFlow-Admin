@@ -740,6 +740,183 @@ $(document).ready(function () {
         textarea.scrollTop(scrollTop);
     }
 
+    // ========================================
+    // 粘贴 / 拖拽图片：先占位，再上传，最后替换成内联 Markdown 图片
+    // ========================================
+    // 上传链路完全复用后台原生接口（Typecho.uploadFile → /action/upload，
+    // 带 CSRF 的 data-url 与登录态、权限都由服务端校验），不引入第三方图床。
+    // 占位串形如 ![上传中…](moflow-upload-3)：成功后被整段替换成 ![文件名](url)，
+    // 失败则整段删掉并从通知里说明原因，不留半截标记。
+    const UPLOAD_PLACEHOLDER_TEXT = '<?php _e('上传中…'); ?>';
+    const UPLOAD_TOKEN_PREFIX = 'moflow-upload-';
+    let uploadTokenSeq = 0;
+
+    /**
+     * 生成占位串
+     * @param {string} token
+     * @returns {string}
+     */
+    function uploadPlaceholder (token) {
+        return '![' + UPLOAD_PLACEHOLDER_TEXT + '](' + token + ')';
+    }
+
+    /**
+     * 把光标放在正文末尾（未聚焦时 selectionStart 为 0，直接在开头插入很突兀）
+     */
+    function moveCaretToEndIfBlurred () {
+        if (document.activeElement === textarea[0]) {
+            return;
+        }
+
+        const end = textarea.val().length;
+        textarea.setSelection(end, end);
+    }
+
+    /**
+     * 通知编辑器内容已变化：派发原生 input 事件，
+     * 字数统计（原生监听）、未保存标记与 pagedown 预览刷新都挂在原生事件上，
+     * jQuery.trigger('input') 只会走 jQuery 自己的处理器，覆盖不到它们。
+     */
+    function notifyEditorChanged () {
+        try {
+            textarea[0].dispatchEvent(new Event('input', {bubbles: true}));
+        } catch (err) {
+            textarea.trigger('input');
+        }
+    }
+
+    /**
+     * 在光标处插入上传占位，返回占位 token
+     * @param {File} file
+     * @returns {string}
+     */
+    function insertUploadPlaceholder (file) {
+        const token = UPLOAD_TOKEN_PREFIX + (uploadTokenSeq++),
+            placeholder = uploadPlaceholder(token);
+
+        // 没聚焦时 selectionStart 通常是 0，占位会插到正文最前面，很突兀
+        moveCaretToEndIfBlurred();
+
+        const sel = textarea.getSelection(),
+            at = sel ? sel.start : textarea.val().length;
+
+        textarea.replaceSelection(placeholder);
+        textarea.setSelection(at, at);
+        notifyEditorChanged();
+
+        file.__moflowUploadToken = token;
+
+        return token;
+    }
+
+    /**
+     * 把正文里的占位整段换成新的片段（空串即删除）
+     *
+     * 走 pagedown 的 setSelection + replaceSelection，而不是直接改 .val()：
+     * 直接赋值会让 pagedown 的文本快照与真实内容脱节，之后的撤销 / 命令操作
+     * 可能把正文还原成旧快照（表现为内容凭空丢失）。
+     *
+     * @param {string} placeholder 占位串
+     * @param {string} markup 新片段
+     * @returns {boolean} 占位是否还在
+     */
+    function swapPlaceholder (placeholder, markup) {
+        const value = textarea.val(),
+            pos = value.indexOf(placeholder);
+
+        if (pos < 0) {
+            return false;
+        }
+
+        textarea.setSelection(pos, pos + placeholder.length);
+        textarea.replaceSelection(markup);
+        textarea.setSelection(pos + markup.length, pos + markup.length);
+        notifyEditorChanged();
+
+        return true;
+    }
+
+    /**
+     * 用最终标记替换占位（占位已被用户删掉时安全返回 false）
+     * @param {string} token
+     * @param {string} markup
+     * @returns {boolean}
+     */
+    function replaceUploadPlaceholder (token, markup) {
+        return swapPlaceholder(uploadPlaceholder(token), markup);
+    }
+
+    /**
+     * 删除占位（上传失败时调用）
+     * @param {string} token
+     * @returns {boolean}
+     */
+    function removeUploadPlaceholder (token) {
+        return swapPlaceholder(uploadPlaceholder(token), '');
+    }
+
+    /**
+     * 内部上传入口：占位 → 校验 → 交给后台原生上传队列
+     * @param {File} file
+     */
+    function uploadInline (file) {
+        if (!file || file.size === 0) {
+            return;
+        }
+
+        // 无名文件（截图粘贴常见）按时间戳补一个文件名：
+        // File.name 是只读属性，直接赋值会静默失效（旧写法即如此），
+        // 这里包一层新 File 才能真正改名，否则会被客户端的扩展名校验拒掉
+        if (!file.name) {
+            const ext = (file.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '') || 'png',
+                stamp = (new Date()).toISOString().replace(/\..+$/, '').replace(/[:T]/g, '-');
+
+            try {
+                file = new File([file], stamp + '.' + ext, {type: file.type || 'image/png'});
+            } catch (err) {
+                // 极老内核不支持 File 构造：退回原名，交给服务端判断
+            }
+        }
+
+        insertUploadPlaceholder(file);
+        Typecho.uploadFile(file);
+    }
+
+    /**
+     * 从剪贴板 / dataTransfer 里挑出图片文件
+     * @param {DataTransfer} transfer
+     * @returns {File[]}
+     */
+    function pickImageFiles (transfer) {
+        const files = [];
+
+        if (!transfer) {
+            return files;
+        }
+
+        if (transfer.items && transfer.items.length > 0) {
+            for (const item of transfer.items) {
+                if (item.kind !== 'file') {
+                    continue;
+                }
+
+                const file = item.getAsFile();
+
+                if (file && (/^image\//.test(file.type) || /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(file.name || ''))) {
+                    files.push(file);
+                }
+            }
+        } else if (transfer.files) {
+            for (const file of transfer.files) {
+                if (file && /^image\//.test(file.type)) {
+                    files.push(file);
+                }
+            }
+        }
+
+        return files;
+    }
+
     function initMarkdown() {
         editor.run();
 
@@ -769,8 +946,49 @@ $(document).ready(function () {
             }, 10);
         };
 
-        Typecho.uploadComplete = function (attachment) {
+        Typecho.uploadComplete = function (attachment, file) {
+            // 粘贴 / 拖拽进来的图片带占位 token：直接写内联 Markdown 图片，
+            // 不弹「插入图片」对话框（用户没有点按钮，弹窗会打断输入）
+            const token = file && file.__moflowUploadToken;
+
+            if (token) {
+                const alt = escapeMarkdownText(attachment.title || ''),
+                    markup = '![' + alt + '](' + formatLinkDefUrl(attachment.url) + ')';
+
+                if (replaceUploadPlaceholder(token, markup)) {
+                    if (window.TypechoNotification) {
+                        TypechoNotification.success('<?php _e('图片已插入'); ?>');
+                    }
+                }
+                return;
+            }
+
             Typecho.insertFileToEditor(attachment.title, attachment.url, attachment.isImage);
+        };
+
+        // 上传失败：清掉占位并明确告知（附件面板里的那条错误在别的 tab，可能看不见）
+        Typecho.uploadError = function (type, file) {
+            const token = file && file.__moflowUploadToken;
+
+            if (!token) {
+                return;
+            }
+
+            removeUploadPlaceholder(token);
+
+            let reason = '<?php _e('上传出现错误'); ?>';
+
+            if (type === 'size') {
+                reason = '<?php _e('文件大小超过限制'); ?>';
+            } else if (type === 'type') {
+                reason = '<?php _e('文件扩展名不被支持'); ?>';
+            } else if (type === 'duplicate') {
+                reason = '<?php _e('文件已经上传过'); ?>';
+            }
+
+            if (window.TypechoNotification) {
+                TypechoNotification.error('<?php _e('图片上传失败'); ?>：' + reason);
+            }
         };
 
         function adjustToolbarHeight() {
@@ -838,37 +1056,105 @@ $(document).ready(function () {
             return false;
         });
 
-        // 粘贴图片时自动上传
+        // 粘贴图片时自动上传（只处理图片，占位 → 上传 → 内联插入）
         textarea.bind('paste', function (e) {
             const clipboard = e.originalEvent && e.originalEvent.clipboardData
                 ? e.originalEvent.clipboardData
                 : e.clipboardData;
 
             // 部分浏览器或场景下取不到剪贴板数据，直接跳过避免报错
-            if (!clipboard || !clipboard.items) {
+            if (!clipboard) {
                 return;
             }
 
-            for (const item of clipboard.items) {
-                if (item.kind !== 'file') {
-                    continue;
-                }
+            const images = pickImageFiles(clipboard);
 
-                const file = item.getAsFile();
+            if (images.length === 0) {
+                return;
+            }
 
-                if (!file || file.size === 0) {
-                    continue;
-                }
+            // 图片不走浏览器的「粘贴富文本」路径，否则会在正文里留下一串 base64/HTML
+            e.preventDefault();
 
-                // 无名文件（如部分截图）按时间戳生成文件名
-                if (!file.name) {
-                    file.name = (new Date()).toISOString().replace(/\..+$/, '')
-                        + '.' + file.type.split('/').pop();
-                }
-
-                Typecho.uploadFile(file);
+            for (const file of images) {
+                uploadInline(file);
             }
         });
+
+        // 拖拽图片到正文：整块编辑区作为投放目标，拖入时给虚线高亮
+        const dropZone = textarea.parent();
+
+        if (dropZone && dropZone.length > 0) {
+            let dragDepth = 0;
+
+            const hasFiles = function (e) {
+                const dt = e.originalEvent ? e.originalEvent.dataTransfer : e.dataTransfer;
+
+                return !!dt && Array.prototype.indexOf.call(dt.types || [], 'Files') >= 0;
+            };
+
+            dropZone.on('dragenter', function (e) {
+                if (!hasFiles(e)) {
+                    return;
+                }
+
+                e.preventDefault();
+                e.stopPropagation();
+                dragDepth ++;
+                dropZone.addClass('is-drop-target');
+            });
+
+            dropZone.on('dragover', function (e) {
+                if (!hasFiles(e)) {
+                    return;
+                }
+
+                // 必须阻止默认行为，否则浏览器会直接打开这张图片 / 触发下载
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.originalEvent) {
+                    e.originalEvent.dataTransfer.dropEffect = 'copy';
+                }
+                dropZone.addClass('is-drop-target');
+            });
+
+            dropZone.on('dragleave', function (e) {
+                if (!hasFiles(e)) {
+                    return;
+                }
+
+                dragDepth = Math.max(0, dragDepth - 1);
+
+                if (dragDepth === 0) {
+                    dropZone.removeClass('is-drop-target');
+                }
+            });
+
+            dropZone.on('drop', function (e) {
+                if (!hasFiles(e)) {
+                    return;
+                }
+
+                e.preventDefault();
+                e.stopPropagation();
+                dragDepth = 0;
+                dropZone.removeClass('is-drop-target');
+
+                const dt = e.originalEvent ? e.originalEvent.dataTransfer : e.dataTransfer,
+                    images = pickImageFiles(dt);
+
+                if (images.length === 0) {
+                    if (window.TypechoNotification) {
+                        TypechoNotification.notice('<?php _e('这里只接受图片文件，其它文件请用右侧附件面板上传'); ?>');
+                    }
+                    return;
+                }
+
+                for (const file of images) {
+                    uploadInline(file);
+                }
+            });
+        }
     }
 
     if (isMarkdown) {

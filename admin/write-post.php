@@ -37,10 +37,22 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
                       才能提交。这里在顶部放一份 sticky 副本，用 data-moflow-proxy 代理点击
                       底部原按钮 —— 不重排表单字段顺序，也就不会碰到同名 do 参数的覆盖问题。
                     -->
+                    <?php
+                    // 初始保存状态：已有文章用服务端的最后修改时间，
+                    // 新文章没有服务端版本，只说「未保存」。后续由 write-js.php 接管。
+                    $moflowSavedText = _t('未保存');
+                    if ($post->have()) {
+                        $moflowSavedText = _t('已保存');
+                        if ($post->modified > 0) {
+                            $moflowSavedText .= ' · ' . (new \Typecho\Date($post->modified))->format('H:i');
+                        }
+                    }
+                    ?>
                     <div class="moflow-write-bar">
                         <div class="moflow-write-meta">
                             <span class="moflow-write-words">0 <?php _e('字'); ?></span>
-                            <span class="moflow-write-status" data-state="clean"><?php _e('已保存'); ?></span>
+                            <span class="moflow-write-status" id="moflow-save-status" data-state="<?php echo $post->have() ? 'saved' : 'dirty'; ?>" aria-live="polite"><?php echo htmlspecialchars($moflowSavedText); ?></span>
+                            <span class="moflow-write-local" id="moflow-draft-hint" hidden></span>
                         </div>
                         <div class="moflow-write-actions">
                             <button type="button" data-moflow-proxy="btn-preview" class="px-3 py-1.5 bg-white border border-gray-300 text-discord-text hover:bg-gray-50 transition-colors text-sm font-medium">
@@ -53,6 +65,18 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
                                 <i class="fas fa-paper-plane mr-1"></i> <?php _e('发布文章'); ?>
                             </button>
                         </div>
+                    </div>
+                    <?php
+                    // 本地草稿提示条：默认隐藏，由 admin/draft-js.php 在发现「本地比服务端新」时填入并显示。
+                    // 恢复 / 忽略都得用户点，绝不自动覆盖正文。
+                    ?>
+                    <div class="moflow-draft-notice" id="moflow-draft-notice" role="status" hidden>
+                        <i class="far fa-clock" aria-hidden="true"></i>
+                        <span class="moflow-draft-notice-text"></span>
+                        <span class="moflow-draft-notice-actions">
+                            <button type="button" class="moflow-draft-restore"><?php _e('恢复草稿'); ?></button>
+                            <button type="button" class="moflow-draft-discard"><?php _e('忽略'); ?></button>
+                        </span>
                     </div>
                     <script>
                     // 注意：这段脚本位于 textarea 之前，必须等 DOM 就绪再取元素，
@@ -67,11 +91,11 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
                             });
                         });
 
-                        // 字数与未保存状态
+                        // 字数统计。保存状态（未保存 / 正在保存 / 已保存 / 失败）统一由
+                        // write-js.php 的 setSaveState 输出，这里不再重复写，避免两处抢同一个节点。
                         var ta = document.getElementById('text');
                         var title = document.getElementById('title');
                         var words = document.querySelector('.moflow-write-words');
-                        var status = document.querySelector('.moflow-write-status');
                         if (!ta || !words) return;
 
                         var WORD_UNIT = ' <?php _e('字'); ?>';
@@ -82,20 +106,18 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
                         function renderWords() {
                             words.textContent = countWords() + WORD_UNIT;
                         }
-                        function markDirty() {
-                            if (!status) return;
-                            status.textContent = '<?php _e('未保存'); ?>';
-                            status.setAttribute('data-state', 'dirty');
-                        }
 
                         renderWords();
-                        ta.addEventListener('input', function () { renderWords(); markDirty(); });
-                        if (title) title.addEventListener('input', markDirty);
-                        if (ta.form) {
-                            ta.form.addEventListener('submit', function () {
-                                if (!status) return;
-                                status.textContent = '<?php _e('保存中…'); ?>';
-                                status.setAttribute('data-state', 'saved');
+                        ta.addEventListener('input', renderWords);
+                        // 改标题同样算「有未保存更改」：把写入事件升格成表单的 write，
+                        // write-js 才会标记 changed、自动保存（若开启）与离开提醒。
+                        if (title) {
+                            title.addEventListener('input', function () {
+                                if (ta.form) {
+                                    try {
+                                        ta.form.dispatchEvent(new Event('write', { bubbles: true }));
+                                    } catch (err) {}
+                                }
                             });
                         }
 
@@ -156,11 +178,11 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
                             <textarea style="height: <?php $options->editorSize(); ?>px" autocomplete="off" id="text"
                                       name="text" class="w-full mono border-none focus:outline-none focus:ring-0 resize-none text-discord-text bg-transparent" placeholder="<?php _e('开始撰写...'); ?>"><?php echo htmlspecialchars($post->text); ?></textarea>
                         </div>
-                        
-                        <?php include 'custom-fields.php'; ?>
+                        <!-- 自定义字段已移到右侧栏（排「高级选项」之后，默认折叠） -->
                     </div>
                     
-                    <div class="flex items-center justify-between mb-8 px-1">
+                    <!-- 原按钮与隐藏字段仍保留在表单内供顶部操作条代理和保存脚本使用，但不再重复显示。 -->
+                    <div class="moflow-write-source-actions" hidden>
                         <div class="moflow-write-footer flex items-center space-x-3 ml-auto">
                              <input type="hidden" name="do" value="publish" />
                             <input type="hidden" name="cid" value="<?php $post->cid(); ?>"/>
@@ -193,88 +215,95 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
 
                     <!-- Tab Content Container -->
                     <div class="bg-white border border-gray-100 overflow-hidden flex-1">
-                        <div id="tab-advance" class="p-6 space-y-6 tab-content h-full overflow-y-auto custom-scrollbar">
-                            <!-- Date -->
-                            <div class="group">
-                                <label for="date" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 group-focus-within:text-discord-accent transition-colors"><?php _e('发布日期'); ?></label>
-                                <div class="relative">
-                                    <input class="w-full pl-3 pr-10 py-2.5 bg-gray-50 border border-gray-200 text-sm text-discord-text focus:outline-none focus:border-discord-accent focus:bg-white focus:ring-2 focus:ring-discord-accent/10 transition-all" type="text" name="date" id="date" autocomplete="off"
-                                          value="<?php $post->have() && $post->created > 0 ? $post->date('Y-m-d H:i') : ''; ?>"/>
-                                    <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
-                                        <i class="far fa-calendar-alt"></i>
+                        <!--
+                          侧栏分组：发布（日期 / 公开度 / 写作格式）→ 分类与标签 →
+                          高级选项（折叠）→ 自定义字段（custom-fields.php 自带折叠外壳）。
+                          字段名与提交顺序都保持原样，只调整了分组与可见性。
+                        -->
+                        <div id="tab-advance" class="p-5 space-y-5 tab-content h-full overflow-y-auto custom-scrollbar">
+                            <!-- 发布 -->
+                            <section class="moflow-write-group" aria-labelledby="moflow-group-publish">
+                                <h3 class="moflow-write-group-title" id="moflow-group-publish"><?php _e('发布'); ?></h3>
+
+                                <div class="moflow-write-field group">
+                                    <label for="date" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 group-focus-within:text-discord-accent transition-colors"><?php _e('发布日期'); ?></label>
+                                    <div class="relative">
+                                        <input class="w-full pl-3 pr-10 py-2.5 bg-gray-50 border border-gray-200 text-sm text-discord-text focus:outline-none focus:border-discord-accent focus:bg-white focus:ring-2 focus:ring-discord-accent/10 transition-all" type="text" name="date" id="date" autocomplete="off"
+                                              value="<?php $post->have() && $post->created > 0 ? $post->date('Y-m-d H:i') : ''; ?>"/>
+                                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                                            <i class="far fa-calendar-alt"></i>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- Category -->
-                            <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2"><?php _e('分类'); ?></label>
-                                <div class="bg-gray-50 border border-gray-200 p-3 max-h-48 overflow-y-auto custom-scrollbar">
-                                    <?php \Widget\Metas\Category\Rows::alloc()->to($category); ?>
-                                    <ul class="space-y-2">
-                                        <?php $categories = array_column($post->categories, 'mid'); ?>
-                                        <?php while ($category->next()): ?>
-                                            <li class="flex items-center group">
-                                                <?php echo str_repeat('<span class="w-4 inline-block"></span>', $category->levels); ?>
-                                                <div class="relative flex items-center">
-                                                    <input type="checkbox" id="category-<?php $category->mid(); ?>" value="<?php $category->mid(); ?>" name="category[]" class="peer h-4 w-4 border-gray-300 text-discord-accent focus:ring-discord-accent cursor-pointer transition-all" <?php if (in_array($category->mid, $categories)): ?>checked="true"<?php endif; ?>/>
-                                                    <label for="category-<?php $category->mid(); ?>" class="ml-2 text-sm text-gray-700 peer-checked:text-discord-text peer-checked:font-medium cursor-pointer select-none transition-colors"><?php $category->name(); ?></label>
-                                                </div>
-                                            </li>
-                                        <?php endwhile; ?>
-                                    </ul>
+                                <?php if ($user->pass('editor', true)): ?>
+                                    <div class="moflow-write-field">
+                                        <label for="visibility" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2"><?php _e('公开度'); ?></label>
+                                        <select id="visibility" name="visibility" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 text-sm text-discord-text focus:outline-none focus:border-discord-accent focus:bg-white transition-colors">
+                                            <option value="publish"<?php if (($post->status == 'publish' && !$post->password) || !$post->status): ?> selected<?php endif; ?>><?php _e('公开'); ?></option>
+                                            <option value="hidden"<?php if ($post->status == 'hidden'): ?> selected<?php endif; ?>><?php _e('隐藏'); ?></option>
+                                            <option value="password"<?php if (strlen($post->password ?? '') > 0): ?> selected<?php endif; ?>><?php _e('密码保护'); ?></option>
+                                            <option value="private"<?php if ($post->status == 'private'): ?> selected<?php endif; ?>><?php _e('私密'); ?></option>
+                                            <option value="waiting"<?php if (!$user->pass('editor', true) || $post->status == 'waiting'): ?> selected<?php endif; ?>><?php _e('待审核'); ?></option>
+                                        </select>
+
+                                        <div id="post-password" class="mt-2 <?php if (strlen($post->password ?? '') == 0): ?>hidden<?php endif; ?>">
+                                            <input type="text" name="password" id="protect-pwd" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:border-discord-accent" value="<?php $post->password(); ?>" placeholder="<?php _e('内容密码'); ?>" autocomplete="off"/>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+
+                                <?php if ($options->markdown): ?>
+                                    <div class="moflow-write-field">
+                                        <label class="flex items-center text-sm text-discord-text cursor-pointer">
+                                            <input id="use-markdown" type="checkbox" class="mr-2 text-discord-accent focus:ring-discord-accent" <?php if (!$post->have() || $post->isMarkdown): ?>checked="true"<?php endif; ?> />
+                                            <span><?php _e('使用 Markdown 撰写'); ?></span>
+                                        </label>
+                                    </div>
+                                <?php endif; ?>
+                            </section>
+
+                            <!-- 分类与标签 -->
+                            <section class="moflow-write-group" aria-labelledby="moflow-group-meta">
+                                <h3 class="moflow-write-group-title" id="moflow-group-meta"><?php _e('分类与标签'); ?></h3>
+
+                                <div class="moflow-write-field">
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2"><?php _e('分类'); ?></label>
+                                    <div class="bg-gray-50 border border-gray-200 p-3 max-h-48 overflow-y-auto custom-scrollbar">
+                                        <?php \Widget\Metas\Category\Rows::alloc()->to($category); ?>
+                                        <ul class="space-y-2">
+                                            <?php $categories = array_column($post->categories, 'mid'); ?>
+                                            <?php while ($category->next()): ?>
+                                                <li class="flex items-center group">
+                                                    <?php echo str_repeat('<span class="w-4 inline-block"></span>', $category->levels); ?>
+                                                    <div class="relative flex items-center">
+                                                        <input type="checkbox" id="category-<?php $category->mid(); ?>" value="<?php $category->mid(); ?>" name="category[]" class="peer h-4 w-4 border-gray-300 text-discord-accent focus:ring-discord-accent cursor-pointer transition-all" <?php if (in_array($category->mid, $categories)): ?>checked="true"<?php endif; ?>/>
+                                                        <label for="category-<?php $category->mid(); ?>" class="ml-2 text-sm text-gray-700 peer-checked:text-discord-text peer-checked:font-medium cursor-pointer select-none transition-colors"><?php $category->name(); ?></label>
+                                                    </div>
+                                                </li>
+                                            <?php endwhile; ?>
+                                        </ul>
+                                    </div>
                                 </div>
-                            </div>
 
-                            <!-- Tags -->
-                            <div class="group">
-                                <label for="token-input-tags" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 group-focus-within:text-discord-accent transition-colors"><?php _e('标签'); ?></label>
-                                <input id="tags" name="tags" type="text" value="<?php $post->have() ? $post->tags(',', false) : ''; ?>" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:border-discord-accent focus:bg-white focus:ring-2 focus:ring-discord-accent/10 transition-all"/>
-                            </div>
+                                <div class="moflow-write-field group">
+                                    <label for="tags" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 group-focus-within:text-discord-accent transition-colors"><?php _e('标签'); ?></label>
+                                    <input id="tags" name="tags" type="text" value="<?php $post->have() ? $post->tags(',', false) : ''; ?>" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:border-discord-accent focus:bg-white focus:ring-2 focus:ring-discord-accent/10 transition-all"/>
+                                </div>
 
-                            <?php \Typecho\Plugin::factory('admin/write-post.php')->call('option', $post); ?>
+                                <?php \Typecho\Plugin::factory('admin/write-post.php')->call('option', $post); ?>
+                            </section>
 
-                             <!-- Advanced Toggle -->
-                            <details id="advance-panel" class="group border-t border-gray-100 pt-4">
-                                <summary class="flex items-center cursor-pointer text-sm text-discord-accent font-medium select-none py-2 hover:bg-gray-50 px-2 -mx-2 transition-colors">
-                                    <span class="bg-discord-accent/10 text-discord-accent p-1 mr-2 group-open:rotate-90 transition-transform duration-200">
-                                        <i class="fas fa-chevron-right text-xs"></i>
-                                    </span>
-                                    <?php _e('高级选项'); ?>
+                            <!-- 高级选项：默认折叠，与「发布」里高频项分开 -->
+                            <details id="advance-panel" class="moflow-write-group moflow-write-group--folded group">
+                                <summary class="moflow-write-group-title moflow-write-group-summary">
+                                    <span><?php _e('高级选项'); ?></span>
+                                    <i class="fas fa-chevron-right moflow-write-group-chevron" aria-hidden="true"></i>
                                 </summary>
 
-                                <div class="space-y-6 pt-4 px-2">
-                                    <?php if ($user->pass('editor', true)): ?>
-                                        <div>
-                                            <label for="visibility" class="block text-sm font-bold text-discord-text mb-2"><?php _e('公开度'); ?></label>
-                                            <select id="visibility" name="visibility" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:border-discord-accent transition-colors">
-                                                <?php if ($user->pass('editor', true)): ?>
-                                                    <option value="publish"<?php if (($post->status == 'publish' && !$post->password) || !$post->status): ?> selected<?php endif; ?>><?php _e('公开'); ?></option>
-                                                    <option value="hidden"<?php if ($post->status == 'hidden'): ?> selected<?php endif; ?>><?php _e('隐藏'); ?></option>
-                                                    <option value="password"<?php if (strlen($post->password ?? '') > 0): ?> selected<?php endif; ?>><?php _e('密码保护'); ?></option>
-                                                    <option value="private"<?php if ($post->status == 'private'): ?> selected<?php endif; ?>><?php _e('私密'); ?></option>
-                                                <?php endif; ?>
-                                                <option value="waiting"<?php if (!$user->pass('editor', true) || $post->status == 'waiting'): ?> selected<?php endif; ?>><?php _e('待审核'); ?></option>
-                                            </select>
-                                            
-                                            <div id="post-password" class="mt-2 <?php if (strlen($post->password ?? '') == 0): ?>hidden<?php endif; ?>">
-                                                <input type="text" name="password" id="protect-pwd" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:border-discord-accent" value="<?php $post->password(); ?>" placeholder="<?php _e('内容密码'); ?>" autocomplete="off"/>
-                                            </div>
-                                        </div>
-                                    <?php endif; ?>
-
-                                    <?php if ($options->markdown): ?>
-                                        <div>
-                                            <label class="block text-sm font-bold text-discord-text mb-2"><?php _e('写作格式'); ?></label>
-                                            <label class="flex items-center">
-                                                <input id="use-markdown" type="checkbox" class="mr-2 text-discord-accent focus:ring-discord-accent" <?php if (!$post->have() || $post->isMarkdown): ?>checked="true"<?php endif; ?> />
-                                                <span class="text-sm text-discord-text"><?php _e('使用 Markdown 撰写'); ?></span>
-                                            </label>
-                                        </div>
-                                    <?php endif; ?>
-
-                                    <div>
-                                        <label class="block text-sm font-bold text-discord-text mb-2"><?php _e('权限控制'); ?></label>
+                                <div class="moflow-write-group-body space-y-5">
+                                    <div class="moflow-write-field">
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2"><?php _e('权限控制'); ?></label>
                                         <ul class="space-y-2">
                                             <li class="flex items-center">
                                                 <input id="allowComment" name="allowComment" type="checkbox" value="1" class="mr-2 text-discord-accent focus:ring-discord-accent" <?php if ($post->allow('comment')): ?>checked="true"<?php endif; ?> />
@@ -291,8 +320,8 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
                                         </ul>
                                     </div>
 
-                                    <div>
-                                        <label for="trackback" class="block text-sm font-bold text-discord-text mb-2"><?php _e('引用通告'); ?></label>
+                                    <div class="moflow-write-field">
+                                        <label for="trackback" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2"><?php _e('引用通告'); ?></label>
                                         <textarea id="trackback" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:border-discord-accent" name="trackback" rows="2"></textarea>
                                         <p class="text-xs text-gray-500 mt-1"><?php _e('每一行一个引用地址, 用回车隔开'); ?></p>
                                     </div>
@@ -301,15 +330,18 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
                                 </div>
                             </details>
 
+                            <!-- 自定义字段：外壳（折叠）由 custom-fields.php 输出 -->
+                            <?php include 'custom-fields.php'; ?>
+
                             <?php if ($post->have()): ?>
                                 <?php $modified = new \Typecho\Date($post->modified); ?>
-                                <div class="pt-4 border-t border-gray-100 text-xs text-gray-400">
+                                <div class="moflow-write-group-meta text-xs text-gray-400">
                                     <p class="mb-1"><?php _e('作者:'); ?> <a href="<?php $options->adminUrl('manage-posts.php?uid=' . $post->author->uid); ?>" class="text-discord-accent hover:underline"><?php $post->author->screenName(); ?></a></p>
                                     <p><?php _e('最后更新: %s', $modified->word()); ?></p>
                                 </div>
                             <?php endif; ?>
                         </div>
-                        
+
                         <div id="tab-files" class="p-5 hidden tab-content h-full overflow-y-auto custom-scrollbar">
                             <?php include 'file-upload.php'; ?>
                         </div>
@@ -327,6 +359,8 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
 include 'common-js.php';
 include 'form-js.php';
 include 'write-js.php';
+// 本地草稿：localStorage 副本 + 恢复提示，与上面的服务端保存共存
+include 'draft-js.php';
 
 \Typecho\Plugin::factory('admin/write-post.php')->trigger($plugged)->call('richEditor', $post);
 if (!$plugged) {

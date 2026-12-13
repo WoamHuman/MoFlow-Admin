@@ -135,6 +135,20 @@ $isAllPosts = ('on' == $request->get('__typecho_all_posts') || 'on' == \Typecho\
                                  <span class="hidden sm:inline"><?php _e('卡片'); ?></span>
                              </button>
                          </div>
+                         <?php
+                         // 列表密度：舒适 / 紧凑，选择存 localStorage（moflow_list_density），
+                         // 由 common-js.php 的 list-density 模块接管，html[data-density] 供 CSS 使用
+                         ?>
+                         <div class="density-toggle" role="group" aria-label="<?php _e('列表密度'); ?>">
+                             <button type="button" class="btn-density-comfortable active" title="<?php _e('舒适密度'); ?>" aria-pressed="true">
+                                 <i class="fas fa-align-justify"></i>
+                                 <span class="hidden sm:inline"><?php _e('舒适'); ?></span>
+                             </button>
+                             <button type="button" class="btn-density-compact" title="<?php _e('紧凑密度'); ?>" aria-pressed="false">
+                                 <i class="fas fa-bars"></i>
+                                 <span class="hidden sm:inline"><?php _e('紧凑'); ?></span>
+                             </button>
+                         </div>
                          </div>
                     </div>
 

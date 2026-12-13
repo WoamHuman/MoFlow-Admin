@@ -146,13 +146,13 @@
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  --booadmin-bg: #0b0a08;
-  --booadmin-sidebar: #0b0a08;
+  --booadmin-bg: #080706;
+  --booadmin-sidebar: #080706;
   --booadmin-active: #1f1b17;
 
-  --booadmin-surface: #151310;
-  --booadmin-surface-2: #1d1a16;
-  --booadmin-surface-muted: #191613;
+  --booadmin-surface: #17140e;
+  --booadmin-surface-2: #211d16;
+  --booadmin-surface-muted: #1c1813;
 
   --booadmin-border: #2e2c28;
   --booadmin-border-strong: #484540;
@@ -164,7 +164,7 @@ html[data-theme="dark"] {
   --booadmin-on-accent: #0c0908;
   --booadmin-control-bg: #1d1a16;
   --booadmin-control-bg-hover: #26221d;
-  --booadmin-control-disabled-bg: #151310;
+  --booadmin-control-disabled-bg: #17140e;
   --booadmin-control-disabled-text: #6e675d;
   --booadmin-focus-ring: rgba(230, 96, 74, 0.3);
 
@@ -208,16 +208,16 @@ html[data-theme="dark"] {
   --booadmin-info-hover: #cac2b6;
   --booadmin-info-bg: #1d1a16;
 
-  --booadmin-nav-bg: #0b0a08;
+  --booadmin-nav-bg: #080706;
   --booadmin-nav-bg-hover: #171411;
   --booadmin-nav-border: #2e2c28;
 
-  --booadmin-table-head: #1d1a16;
-  --booadmin-table-row-odd: #151310;
-  --booadmin-table-row-even: #151310;
-  --booadmin-table-row-hover: #1d1a16;
+  --booadmin-table-head: #211d16;
+  --booadmin-table-row-odd: #17140e;
+  --booadmin-table-row-even: #17140e;
+  --booadmin-table-row-hover: #211d16;
 
-  --booadmin-highlight-soft: #1d1a16;
+  --booadmin-highlight-soft: #211d16;
   --booadmin-highlight-danger: #35201d;
   --booadmin-highlight-warm: #332816;
 
@@ -254,7 +254,7 @@ html[data-theme="dark"] {
   --booadmin-chart-tooltip-bg: #262019;
 
 
-  --booadmin-spinner-bg: #151310;
+  --booadmin-spinner-bg: #17140e;
   --booadmin-spinner-border: #2e2c28;
   --booadmin-spinner-text: #cac2b6;
   --booadmin-spinner-icon-bg: #33322e;
@@ -265,12 +265,12 @@ html[data-theme="dark"] {
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) {
     color-scheme: dark;
-    --booadmin-bg: #0b0a08;
-    --booadmin-sidebar: #0b0a08;
+    --booadmin-bg: #080706;
+    --booadmin-sidebar: #080706;
     --booadmin-active: #1f1b17;
-    --booadmin-surface: #151310;
-    --booadmin-surface-2: #1d1a16;
-    --booadmin-surface-muted: #191613;
+    --booadmin-surface: #17140e;
+    --booadmin-surface-2: #211d16;
+    --booadmin-surface-muted: #1c1813;
     --booadmin-border: #2e2c28;
     --booadmin-border-strong: #484540;
     --booadmin-text: #ede8df;
@@ -279,7 +279,7 @@ html[data-theme="dark"] {
     --booadmin-on-accent: #0c0908;
     --booadmin-control-bg: #1d1a16;
     --booadmin-control-bg-hover: #26221d;
-    --booadmin-control-disabled-bg: #151310;
+    --booadmin-control-disabled-bg: #17140e;
     --booadmin-control-disabled-text: #6e675d;
     --booadmin-focus-ring: rgba(230, 96, 74, 0.3);
     --booadmin-accent: #e6604a;
@@ -315,14 +315,14 @@ html[data-theme="dark"] {
     --booadmin-info: #b3aa9d;
     --booadmin-info-hover: #cac2b6;
     --booadmin-info-bg: #1d1a16;
-    --booadmin-nav-bg: #0b0a08;
+    --booadmin-nav-bg: #080706;
     --booadmin-nav-bg-hover: #171411;
     --booadmin-nav-border: #2e2c28;
-    --booadmin-table-head: #1d1a16;
-    --booadmin-table-row-odd: #151310;
-    --booadmin-table-row-even: #151310;
-    --booadmin-table-row-hover: #1d1a16;
-    --booadmin-highlight-soft: #1d1a16;
+    --booadmin-table-head: #211d16;
+    --booadmin-table-row-odd: #17140e;
+    --booadmin-table-row-even: #17140e;
+    --booadmin-table-row-hover: #211d16;
+    --booadmin-highlight-soft: #211d16;
     --booadmin-highlight-danger: #35201d;
     --booadmin-highlight-warm: #332816;
     --booadmin-selection-bg: #3a3128;
@@ -353,7 +353,7 @@ html[data-theme="dark"] {
     --booadmin-chart-warn: #d0a25c;
     --booadmin-chart-danger: #d07a70;
     --booadmin-chart-tooltip-bg: #262019;
-    --booadmin-spinner-bg: #151310;
+    --booadmin-spinner-bg: #17140e;
     --booadmin-spinner-border: #2e2c28;
     --booadmin-spinner-text: #cac2b6;
     --booadmin-spinner-icon-bg: #33322e;
@@ -3652,3 +3652,232 @@ body.moflow-zen #wmd-preview {
 /* 关于弹层改成单栏后，条目文字仍继承页脚的 text-align:center，长句居中不好读 */
 .booadmin-copyright-popup .support-points li { text-align: left; }
 .booadmin-copyright-popup .main-copy { text-align: left; }
+
+/* -----------------------------------------------------------
+ * 31. 撰写页侧栏分组 / 列表密度 / 上传与草稿提示（2026-12-13）
+ *     全部沿用既有 token，不新增配色；
+ *     新控件同样走 :focus-visible 的朱砂焦点环。
+ * ----------------------------------------------------------- */
+/* 31.1 侧栏分组：标题级文字 + 细线分隔，组内字段呼吸一致 */
+.moflow-write-group + .moflow-write-group {
+  margin-top: 0.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--booadmin-border);
+}
+.moflow-write-group > .moflow-write-group-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--booadmin-muted);
+}
+.moflow-write-group .moflow-write-field + .moflow-write-field {
+  margin-top: 0.875rem;
+}
+.moflow-write-group-body {
+  padding-top: 0.25rem;
+}
+/* 折叠组：标题就是 summary，右侧一个会转的细箭头 */
+.moflow-write-group-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.375rem 0;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  color: var(--booadmin-muted);
+  transition: color 0.14s var(--moflow-ease-out);
+}
+.moflow-write-group-summary::-webkit-details-marker {
+  display: none;
+}
+.moflow-write-group-summary:hover {
+  color: var(--booadmin-text);
+}
+.moflow-write-group-chevron {
+  margin-left: auto;
+  font-size: 0.625rem;
+  color: var(--booadmin-placeholder);
+  transition: transform 0.18s var(--moflow-ease-out);
+}
+.moflow-write-group[open] > .moflow-write-group-summary .moflow-write-group-chevron {
+  transform: rotate(90deg);
+}
+.moflow-write-group[open] > .moflow-write-group-summary {
+  color: var(--booadmin-text);
+}
+/* 自定义字段计数：藏在 summary 里的小药丸，仅作提示 */
+.moflow-fields-count {
+  min-width: 1.125rem;
+  padding: 0 5px;
+  border: 1px solid var(--booadmin-border);
+  border-radius: 999px;
+  font-size: 0.625rem;
+  line-height: 1.1rem;
+  text-align: center;
+  color: var(--booadmin-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* 侧栏底部作者 / 最后更新 */
+.moflow-write-group-meta {
+  padding-top: 1rem;
+  border-top: 1px solid var(--booadmin-border);
+  color: var(--booadmin-placeholder);
+}
+
+/* 31.2 保存状态旁的本地草稿提示：比正文小一号，只报时间 */
+.moflow-write-bar .moflow-write-local {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.6875rem;
+  color: var(--booadmin-placeholder);
+  font-variant-numeric: tabular-nums;
+}
+.moflow-write-bar .moflow-write-status[data-state="saving"] {
+  color: var(--booadmin-muted);
+}
+.moflow-write-bar .moflow-write-status[data-state="error"] {
+  color: var(--booadmin-danger);
+}
+
+/* 31.3 本地草稿提示条：一块浅底、细线的提示，不弹窗、不抢焦点 */
+.moflow-draft-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--booadmin-warning-bg);
+  border: 1px solid var(--booadmin-border);
+  border-radius: var(--moflow-radius);
+  font-size: 0.8125rem;
+  color: var(--booadmin-warning-text);
+}
+.moflow-draft-notice[hidden] {
+  display: none;
+}
+.moflow-draft-notice > i {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+.moflow-draft-notice .moflow-draft-notice-text {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.moflow-draft-notice .moflow-draft-notice-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+}
+.moflow-draft-notice button {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid var(--booadmin-border-strong);
+  border-radius: var(--moflow-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.14s var(--moflow-ease-out), border-color 0.14s var(--moflow-ease-out);
+}
+.moflow-draft-notice button:hover {
+  background: var(--booadmin-surface);
+  border-color: var(--booadmin-accent);
+  color: var(--booadmin-accent);
+}
+.moflow-draft-notice .moflow-draft-restore {
+  border-color: var(--booadmin-accent);
+  color: var(--booadmin-accent);
+}
+
+/* 31.4 拖拽落点：虚线描边，不改变布局尺寸 */
+#wmd-editarea.is-drop-target,
+.editor-container.is-drop-target {
+  outline: 2px dashed var(--booadmin-accent);
+  outline-offset: -6px;
+  border-radius: var(--moflow-radius);
+}
+
+/* 31.5 列表密度（html[data-density]，由 header 早期脚本与 list-density 模块写入） */
+.density-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--booadmin-highlight-soft) !important;
+  border-radius: var(--moflow-radius);
+}
+.density-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
+  font-size: 0.75rem;
+  color: var(--booadmin-muted) !important;
+  border-radius: calc(var(--moflow-radius) - 2px);
+  cursor: pointer;
+  transition: color 0.14s var(--moflow-ease-out), background-color 0.14s var(--moflow-ease-out);
+}
+.density-toggle button:hover {
+  background: var(--moflow-accent-soft);
+  color: var(--booadmin-text) !important;
+}
+.density-toggle button.active,
+.density-toggle button[aria-pressed="true"] {
+  background: var(--moflow-elev) !important;
+  color: var(--booadmin-accent) !important;
+}
+html[data-density="compact"] .typecho-list-table tbody td {
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
+}
+html[data-density="compact"] .typecho-list-table tbody tr {
+  line-height: 1.35;
+}
+/* 卡片/信息流视图行距：.content-card 的 padding 带 !important，这里必须同级覆盖 */
+html[data-density="compact"] .content-card {
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
+}
+html[data-density="compact"] .content-card .card-header {
+  margin-bottom: 0.25rem;
+}
+
+/* 31.6 新控件的键盘焦点：与既有 :focus-visible 同一套朱砂环 */
+.density-toggle button:focus-visible,
+.moflow-draft-notice button:focus-visible,
+.moflow-write-group-summary:focus-visible {
+  outline: 2px solid var(--booadmin-accent);
+  outline-offset: 2px;
+}
+
+/* 31.7 减少动态：折叠箭头与提示条不做过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .moflow-write-group-chevron,
+  .moflow-write-group-summary,
+  .moflow-draft-notice button,
+  .density-toggle button {
+    transition: none !important;
+  }
+}
+
+/* 31.8 手机：侧栏分组与提示条都不许撑出横向滚动 */
+@media (max-width: 767px) {
+  .moflow-draft-notice {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .moflow-draft-notice .moflow-draft-notice-text {
+    flex: 1 1 12rem;
+  }
+  .moflow-draft-notice .moflow-draft-notice-actions {
+    margin-left: 1.625rem;
+  }
+}

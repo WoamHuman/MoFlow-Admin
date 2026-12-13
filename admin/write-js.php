@@ -147,7 +147,25 @@ $(document).ready(function() {
         idInput = $('input[name=cid]'),
         draft = $('input[name=draft]'),
         btnPreview = $('#btn-preview'),
-        autoSave = $('<span id="auto-save-message"></span>').prependTo('.left');
+        // 保存状态优先写进写作页常驻操作条里的状态位；本皮肤没有 .left，
+        // 旧写法把提示插进空集合，等于没有任何「已保存」反馈。
+        statusSlot = $('#moflow-save-status'),
+        autoSave = statusSlot.length > 0
+            ? statusSlot
+            : $('<span id="auto-save-message"></span>').prependTo('.left');
+
+    /**
+     * 统一的保存状态输出：文案 + data-state（皮肤按 state 上色）
+     * @param {string} state clean | dirty | saving | saved | error
+     * @param {string} text
+     */
+    function setSaveState(state, text) {
+        if (autoSave.length === 0) {
+            return;
+        }
+
+        autoSave.text(text).attr('data-state', state);
+    }
 
     let cid = idInput.val(),
         draftId = draft.length > 0 ? draft.val() : 0,
@@ -207,17 +225,21 @@ $(document).ready(function() {
         }
 
         const callback = function (o) {
-            lastSaveTime = o.time;
+            // 服务端返回 'H:i:s A'（如 20:02:50 PM），状态位只留 H:i，别把 AM/PM 摆出来
+            lastSaveTime = String(o.time || '').replace(/^(\d{1,2}:\d{2}):\d{2}.*$/, '$1');
             cid = o.cid;
             draftId = o.draftId;
             idInput.val(cid);
-            autoSave.text('<?php _e('已保存'); ?>' + ' (' + o.time + ')').effect('highlight', 1000);
+            setSaveState('saved', '<?php _e('已保存'); ?>' + (lastSaveTime ? ' · ' + lastSaveTime : ''));
+
+            // 本地草稿模块靠这个事件清理/迁移 localStorage 副本
+            form.trigger('moflow:saved', [o]);
 
             cb && cb();
         };
 
         changed = false;
-        autoSave.text('<?php _e('正在保存'); ?>');
+        setSaveState('saving', '<?php _e('正在保存'); ?>…');
 
         const data = new FormData(form.get(0));
         data.append('do', 'save');
@@ -231,7 +253,8 @@ $(document).ready(function() {
             data: data,
             success: callback,
             error: function () {
-                autoSave.text('<?php _e('保存失败, 请重试'); ?>');
+                setSaveState('error', '<?php _e('保存失败, 请重试'); ?>');
+                form.trigger('moflow:savefailed');
             },
             complete: function () {
                 form.trigger('submitted');
@@ -239,15 +262,16 @@ $(document).ready(function() {
         });
     };
 
-    <?php if ($options->autoSave): ?>
-    // 自动保存
+    // 「未保存」状态与离开提醒在两种配置下都要有：
+    // 自动保存关闭时，状态位是用户判断「改没改过」的唯一入口。
     let saveTimer = null;
     let stopAutoSave = false;
 
     form.on('datachange', function () {
         changed = true;
-        autoSave.text('<?php _e('尚未保存'); ?>' + (lastSaveTime ? ' (<?php _e('上次保存时间'); ?>: ' + lastSaveTime + ')' : ''));
+        setSaveState('dirty', '<?php _e('尚未保存'); ?>' + (lastSaveTime ? ' (<?php _e('上次保存时间'); ?>: ' + lastSaveTime + ')' : ''));
 
+        <?php if ($options->autoSave): ?>
         if (saveTimer) {
             clearTimeout(saveTimer);
         }
@@ -255,16 +279,17 @@ $(document).ready(function() {
         saveTimer = setTimeout(function () {
             !stopAutoSave && Typecho.savePost();
         }, 3000);
+        <?php endif; ?>
     }).on('submit', function () {
         stopAutoSave = true;
+        setSaveState('saving', '<?php _e('正在保存'); ?>…');
+
+        // 手动提交会跳走，本地副本无法在提交后清理：
+        // 记一个「正在提交」的快照，落地页若发现本地副本与快照一致就当作已保存
+        form.trigger('moflow:submitting');
     }).on('submitted', function () {
         stopAutoSave = false;
     });
-    <?php else: ?>
-    form.on('datachange', function () {
-        changed = true;
-    });
-    <?php endif; ?>
 
     // 计算夏令时偏移
     const dstOffset = (function () {
