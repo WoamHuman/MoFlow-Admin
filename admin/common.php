@@ -42,6 +42,46 @@ try {
     exit;
 }
 
+/**
+ * 只读演示账号
+ *
+ * 站点的 options 里填 moflowReadonlyUser（用户名），该账号就能浏览后台所有
+ * 列表页，但一切写操作都被拒绝：POST 请求、编辑页（撰写 / 编辑文章与独立页、
+ * 分类、附件）以及带 action 参数的查询。
+ *
+ * 用途是演示站：让人看得见后台长什么样，又改不动任何东西。判定要放在
+ * 菜单与各页面 alloc 之前，别让「先建对象再拒绝」留下半截写入。
+ */
+$moflowReadonlyUser = trim((string) ($options->moflowReadonlyUser ?? ''));
+if ($moflowReadonlyUser !== '' && $user->hasLogin() && $user->name === $moflowReadonlyUser) {
+    $moflowScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    // 这些页面一打开就是在编辑，GET 也不放行
+    $moflowEditPages = ['write-post.php', 'write-page.php', 'post.php', 'page.php', 'category.php', 'media.php'];
+    $moflowIsWrite = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST'
+        || in_array($moflowScript, $moflowEditPages, true)
+        || isset($_GET['action']) || isset($_POST['action']);
+
+    if ($moflowIsWrite) {
+        // 状态码尽力而为：php -S / 已有输出时可能仍是 200，但页面内容已拦下
+        if (!headers_sent()) {
+            http_response_code(403);
+        }
+        echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>403 - 只读演示账号</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0f1115;color:#8a8f98}.c{text-align:center;padding:2rem}.code{font-size:5rem;font-weight:700;line-height:1;color:#2a2d34}.msg{font-size:.95rem;margin-top:.75rem}.sub{font-size:.8rem;margin-top:.35rem;opacity:.65}.back{display:inline-block;margin-top:2rem;padding:.5rem 1.25rem;text-decoration:none;font-size:.85rem;color:#d9dce1;background:#1a1d23;border:1px solid #262a31;border-radius:6px}</style></head><body><div class="c"><div class="code">403</div><div class="msg">演示账号只读，不能修改任何内容</div><div class="sub">可以浏览列表与设置页面，新增、编辑、删除均被禁用</div><a class="back" href="' . \Typecho\Common::url('index.php', $options->adminUrl) . '">返回控制台</a></div></body></html>';
+        exit;
+    }
+
+    // 列表默认看全部：Typecho 用 __typecho_all_posts / __typecho_all_comments
+    // 两个 cookie 记「所有 / 我的」偏好，不设的话演示账号看到的是空列表
+    foreach (['__typecho_all_posts', '__typecho_all_comments'] as $moflowAllKey) {
+        if (!\Typecho\Cookie::get($moflowAllKey)) {
+            \Typecho\Cookie::set($moflowAllKey, 'on');
+        }
+    }
+
+    // 给 menu.php 用：只读账号不显示「撰写」分组
+    define('MOFLOW_READONLY', true);
+}
+
 /** 初始化上下文 */
 $request = $options->request;
 $response = $options->response;

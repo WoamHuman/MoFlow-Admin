@@ -214,7 +214,7 @@ if ($htmlLang === '') {
         <meta name="robots" content="noindex, nofollow">
         <?php echo $header; ?>
     </head>
-    <body class="<?php echo trim((isset($bodyClass) ? $bodyClass : '') . ($booadminCompatNeo ? ' neo-admin' : '')); ?>">
+    <body class="<?php echo trim((isset($bodyClass) ? $bodyClass : '') . ($booadminCompatNeo ? ' neo-admin' : '') . ((defined('MOFLOW_READONLY') && MOFLOW_READONLY) ? ' moflow-readonly' : '')); ?>">
         <script>
         /**
          * 操作类链接守卫
