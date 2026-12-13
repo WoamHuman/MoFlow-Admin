@@ -93,6 +93,32 @@
             }
         }
 
+        // ------------------------------------------------------------------
+        // 0. 滚动归属：未聚焦时框内不接管手势（overflow:hidden 让滚动链回到
+        //    页面），点进正文、出现朱砂内框后才改成 auto，只在框内滚。
+        //    WebView 里文档没焦点时 :focus 不一定匹配，所以用 JS 切而不是纯 CSS。
+        // ------------------------------------------------------------------
+        // activeElement 在 WebView 未获窗口焦点时仍会报 textarea，不能用来判断，
+        // 自己维护一个聚焦状态
+        var inputFocused = false;
+
+        function syncScrollLock () {
+            if (zen || document.body.classList.contains('fullscreen')) {
+                return; // 全屏里由 CSS 的 flex 链管
+            }
+            ta.style.overflowY = inputFocused ? 'auto' : 'hidden';
+        }
+
+        ta.addEventListener('focus', function () {
+            inputFocused = true;
+            syncScrollLock();
+        });
+        ta.addEventListener('blur', function () {
+            inputFocused = false;
+            syncScrollLock();
+        });
+        syncScrollLock();
+
         if (typeof narrow.addEventListener === 'function') {
             narrow.addEventListener('change', onViewportChange);
         } else if (typeof narrow.addListener === 'function') {
@@ -198,7 +224,7 @@
                 // 手动定过高：记住这个高度，不再随内容重算，恢复内滚
                 userHeight = ta.offsetHeight;
                 root.classList.remove('moflow-autogrow');
-                ta.style.overflowY = 'auto';
+                syncScrollLock();
             }
 
             handle.addEventListener('pointerup', endDrag);
@@ -279,8 +305,8 @@
             } else if (userHeight) {
                 // 用户拖过抓手：回到他自己定的高度，不再按内容重算
                 ta.style.height = userHeight + 'px';
-                ta.style.overflowY = 'auto';
                 root.classList.remove('moflow-autogrow');
+                syncScrollLock();
             } else {
                 // 退出全屏：窄屏按内容重算，桌面回到 editorSize
                 onViewportChange();
@@ -349,7 +375,7 @@
         // （function 声明会提升，上面 addEventListener 里可以直接引用）
         function onViewportChange () {
             root.classList.remove('moflow-autogrow');
-            ta.style.overflowY = '';
+            syncScrollLock();
             fitHeight();
         }
 

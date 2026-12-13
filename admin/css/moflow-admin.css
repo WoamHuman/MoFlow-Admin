@@ -3706,9 +3706,15 @@ main.write-screen .moflow-editor-shell {
  *      滚动只发生在框内；overscroll-behavior 挡掉滚到边界后传给页面的那一段。
  *      抓手 .resize 在桌面上仍可拖，拖过之后高度交由用户。
  */
-#text,
 #wmd-preview {
   overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+/* 正文框：只在真正编辑（聚焦、出现朱砂内框）时才把滚动留在框内。
+   未聚焦时 overflow 由 editor-js.php 置为 hidden，手势落回页面 ——
+   手指在正文上滑就是滚页面，而不是先被一个没在编辑的框吃掉。
+   （用 JS 切换而不是 :not(:focus)：WebView 里文档无焦点时 :focus 不匹配） */
+#text {
   overscroll-behavior: contain;
 }
 /* 预览模式：图标行（B/I/…）只是 visibility:hidden，仍占两行高度，
