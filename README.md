@@ -1,10 +1,20 @@
 # MoFlow-Admin
 
-MoFlow 的**后台皮肤**独立仓库。内容就是 Typecho 站点根目录下的 `admin/`：整目录替换，没有别的文件。
+[MoFlow 墨流](https://github.com/WoamHuman/MoFlow) 的**后台皮肤**独立仓库。与前台同一套纸墨配色，重做了撰写页、文章列表和仪表盘。内容就是 Typecho 站点根目录下的 `admin/`：整目录替换，没有别的文件。
 
 - 前台主题、安装说明与完整改动记录：[WoamHuman/MoFlow](https://github.com/WoamHuman/MoFlow)
 - 演示站：<https://demo.baicat.me>
 - 版本：2.9.11（基于 BooAdmin 1.3.8 改写）
+
+![后台撰写页](docs/screenshots/admin-editor-desktop.jpg)
+
+撰写页的几个要点：
+
+- **zen 全屏写作**：`Ctrl+J` 或工具栏最右一格，`Esc` 逐层退出（先关弹层，再退全屏）。
+- 正文随内容自动增高，也可拖右下角抓手；高度在切换预览、进出全屏后保留。
+- 撰写 / 预览同页切换，操作条吸顶，窄屏无横向滚动。
+
+![zen 全屏写作](docs/screenshots/admin-zen-desktop.jpg)
 
 ## 安装
 
