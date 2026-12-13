@@ -8,7 +8,7 @@ define('__TYPECHO_ADMIN__', true);
 define('BOOADMIN_VERSION', '1.3.8');
 /* 本项目版本：关于弹层、登录页与静态资源 ?v= 用它，与前台主题同号 */
 if (!defined('MOFLOW_ADMIN_VERSION')) {
-    define('MOFLOW_ADMIN_VERSION', '2.9.14');
+    define('MOFLOW_ADMIN_VERSION', '2.9.15');
 }
 
 /* 后台品牌与仓库地址：页脚、登录页、关于弹层共用这一处，换品牌只改这里 */
