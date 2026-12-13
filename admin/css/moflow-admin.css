@@ -908,6 +908,12 @@ table tbody tr {
 .typecho-list-table tr:hover .opacity-0.group-hover\:opacity-100 {
   opacity: 1 !important;
 }
+/* 行内操作（编辑 / 查看）：默认次要文字，hover 才上强调色。
+   全局 a 用的是 link 色（朱砂），卡片视图的 .card-actions a 早已是 muted，
+   表格视图漏成朱砂，这里补平；评论页的 operate-* 语义色（绿/黄/中性）不覆盖。 */
+.typecho-list-table .group .opacity-0.group-hover\:opacity-100 a:not([class*="operate-"]) {
+  color: var(--booadmin-muted) !important;
+}
 .typecho-list-table .group .opacity-0.group-hover\:opacity-100 a:hover {
   color: var(--booadmin-accent) !important;
 }
