@@ -4,7 +4,7 @@
 
 - 前台主题、安装说明与完整改动记录：[WoamHuman/MoFlow](https://github.com/WoamHuman/MoFlow)
 - 演示站：<https://demo.baicat.me>
-- 版本：2.9.12（基于 BooAdmin 1.3.8 改写）
+- 版本：2.9.14（基于 BooAdmin 1.3.8 改写）
 
 <p>
   <a href="docs/preview-light.md"><img src="docs/assets/btn-light.svg" alt="浅色展示"></a>
@@ -17,11 +17,21 @@
   <img alt="后台撰写页，随系统深浅色切换" src="docs/screenshots/admin-editor-desktop.jpg">
 </picture>
 
-撰写页的几个要点：
+## 特性
+
+<details>
+<summary>完整功能清单</summary>
 
 - **zen 全屏写作**：`Ctrl+J` 或工具栏最右一格，`Esc` 逐层退出（先关弹层，再退全屏）。
 - 正文随内容自动增高，也可拖右下角抓手；高度在切换预览、进出全屏后保留。
 - 撰写 / 预览同页切换，操作条吸顶，窄屏无横向滚动。
+- 仪表盘：统计卡片 + 趋势柱状图 + 分类分布环（ECharts），手机上同样可读。
+- 文章 / 独立页列表：表格与卡片两种视图，行内「编辑 / 查看」走中性文字色，hover 才上强调；窄屏自动切卡片，不出现横向滚动。
+- 评论页保留语义色：编辑绿、回复黄、删除中性、标为垃圾橙。
+
+</details>
+
+zen 全屏写作模式：
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/admin-zen-dark-desktop.jpg">
