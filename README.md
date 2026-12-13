@@ -4,7 +4,7 @@
 
 - 前台主题、安装说明与完整改动记录：[WoamHuman/MoFlow](https://github.com/WoamHuman/MoFlow)
 - 演示站：<https://demo.baicat.me>
-- 后台演示：<https://demo.baicat.me/admin/>，游客账号 `guest` / `moflow-guest`（只读权限，能看不能改）
+- 后台演示：<https://demo.baicat.me/admin/>，账号 `guest` / `moflow-guest`（贡献者权限：仪表盘、文章列表、撰写页都能看，改不了别人的文章与站点设置）
 - 版本：2.9.18（基于 BooAdmin 1.3.8 改写）
 
 <p>
