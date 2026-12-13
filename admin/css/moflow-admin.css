@@ -3699,15 +3699,39 @@ main.write-screen .moflow-editor-shell {
   }
 }
 
-/* 30.2 正文框自动增高（手机）。原来是内联 350px + overflow:auto，写长文时
- *      变成「350px 小窗内滚 + 页面整页滚」两层滚动，手指落在正文上先滚文本框、
- *      滚到边界才带动页面。高度改由 editor-js.php 随内容重算，
- *      内滚在自动增高生效时关掉，整页只有一层滚动。
- *      抓手 .resize 只有鼠标事件，触屏拖不动（见 editor-js.php 里的 pointer 补丁）。
+/* 30.2 正文框：固定高度 + 框内滚动（2.9.19）。
+ *      2.9.18 及之前是「随内容长高」，长文把整页拉成几屏，手指落在正文上
+ *      滚的是页面、框内滚不动。现在高度由 editor-js.php 的 fitHeight()
+ *      写进内联 style（手机 = 视口剩余高度，桌面 = editorSize），
+ *      滚动只发生在框内；overscroll-behavior 挡掉滚到边界后传给页面的那一段。
+ *      抓手 .resize 在桌面上仍可拖，拖过之后高度交由用户。
  */
+#text,
+#wmd-preview {
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+/* 预览模式：图标行（B/I/…）只是 visibility:hidden，仍占两行高度，
+   预览正文上方会空出一大块，tab 看起来像浮在正文上。折起来。 */
+#wmd-button-row.wmd-visualhide {
+  display: none !important;
+}
+/* tab 与预览之间留一点距离，避免边缘贴着 */
+#wmd-button-bar .wmd-edittab {
+  position: relative;
+  z-index: 2;
+}
+/* 工具栏自带 margin-bottom:-7px（上游为了贴紧编辑区），预览模式下它会
+   把 #wmd-preview 提上来压住 tab 那一行的下沿。这里归零并留 8px 间距。 */
+#wmd-button-bar {
+  margin-bottom: 0 !important;
+}
+#wmd-preview {
+  margin-top: 8px !important;
+}
 @media (max-width: 767px) {
-  html.moflow-autogrow #text {
-    overflow-y: hidden !important;
+  #text {
+    -webkit-overflow-scrolling: touch;
   }
 }
 /* 桌面保留 350px + 内滚（Typecho 习惯），抓手可拖 */
@@ -3718,6 +3742,11 @@ main.write-screen .moflow-editor-shell {
 /* 30.3 专注全屏：只把「工具栏 + 正文」铺满视口 —— 手机上一屏里标题、固定链接、
  *      工具栏、正文各占一块，写长段要不停上下找位置。标题与固定链接在全屏里隐藏。 */
 body.moflow-zen {
+  overflow: hidden !important;
+}
+/* 只锁 body 不够：滚动实际落在 html 上（撰写页解锁了各层 overflow），
+   全屏时页面上百 px 的溢出仍能滚，手势会把整个编辑区带着上下走 */
+html.moflow-zen-lock {
   overflow: hidden !important;
 }
 body.moflow-zen .moflow-editor-shell {
@@ -3772,10 +3801,21 @@ body.moflow-zen #wmd-editarea {
     justify-content: center;
   }
 }
+/* 全屏里高度由 flex 链决定：shell → editor-container → #text 逐层 flex:1，
+   长文在框内滚（之前是 height:auto + overflow:hidden，超出部分直接看不到）。 */
+/* :not(.wmd-hidetab) —— 切到「预览」时编辑区带着 .wmd-hidetab（display:none），
+   这里的 display:flex 特异性更高，会把隐藏覆盖掉，导致预览下面还露着编辑框 */
+body.moflow-zen .editor-container:not(.wmd-hidetab) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
 body.moflow-zen #text {
+  flex: 1 1 auto;
+  min-height: 0;
   height: auto !important;
-  min-height: 100%;
-  overflow-y: hidden !important;
+  overflow-y: auto !important;
 }
 body.moflow-zen #wmd-preview {
   flex: 1 1 auto;

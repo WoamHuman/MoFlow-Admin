@@ -52,32 +52,57 @@
         var TEXT_EXIT = '<?php _e('退出全屏'); ?>';
 
         // ------------------------------------------------------------------
-        // 1. 正文自动增高：只在窄屏、且用户没有手动拖过高度时生效。
-        //    高度写进内联 style，CSS 里 overflow-y 一起关掉（html.moflow-autogrow），
-        //    整页只剩一层滚动。
+        // 1. 正文框高度：窄屏铺满视口剩余空间，内容在框内滚动。
+        //    2.9.19 之前是「随内容长高」（overflow-y 一并关掉），长文把整页
+        //    拉成几屏，手指落在正文上滚的是页面、框内根本滚不动。现在高度
+        //    固定，滚动只发生在框内；CSS 用 overscroll-behavior: contain
+        //    挡掉滚到边界后传给页面的那一段。桌面仍用模板的 editorSize。
         // ------------------------------------------------------------------
-        function grow () {
-            // 上游 fullscreen（若有路径进入）自己管高度，这里不抢；
-            // 用户拖过抓手后也不再自动增高
-            var useGrow = narrow.matches && !zen && !userHeight
-                && !document.body.classList.contains('fullscreen');
-
-            root.classList.toggle('moflow-autogrow', useGrow);
-
-            if (!useGrow) {
+        function fitHeight () {
+            // 全屏（zen 或上游 fullscreen）的高度由 CSS 的 flex 链接管
+            if (zen || document.body.classList.contains('fullscreen')) {
                 return;
             }
 
-            // 先还原成 auto 再量，否则 scrollHeight 不会超过当前高度
-            ta.style.height = 'auto';
-            ta.style.height = Math.max(ta.scrollHeight, MIN_HEIGHT) + 'px';
+            // 用户拖过抓手：尊重他定下的高度
+            var height = 0;
+
+            if (userHeight) {
+                height = userHeight;
+            } else if (!narrow.matches) {
+                height = DESKTOP_HEIGHT;
+            } else {
+                // 文档坐标（rect.top + 页内滚动量），不随页面滚动变化：
+                // 页面停在顶部时，框底正好贴视口底边
+                var docTop = ta.getBoundingClientRect().top + window.pageYOffset;
+                var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+                height = Math.max(MIN_HEIGHT, Math.round(vh - docTop - 16));
+            }
+
+            ta.style.height = height + 'px';
+            // 记一份在 dataset 里：切到预览后 textarea 已 display:none，
+            // 内联高度可能被清掉，回退时还有值可用
+            ta.dataset.fitHeight = String(height);
+
+            // 预览区跟正文同高：预览长文在框内滚，而不是把页面拉成几千 px
+            var prev = document.getElementById('wmd-preview');
+
+            if (prev) {
+                prev.style.height = height + 'px';
+            }
         }
 
-        ta.addEventListener('input', grow);
         if (typeof narrow.addEventListener === 'function') {
             narrow.addEventListener('change', onViewportChange);
         } else if (typeof narrow.addListener === 'function') {
             narrow.addListener(onViewportChange);
+        }
+        window.addEventListener('resize', fitHeight);
+        window.addEventListener('orientationchange', fitHeight);
+        if (window.visualViewport) {
+            // 手机软键盘弹出时 innerHeight 往往不变，visualViewport 才准
+            window.visualViewport.addEventListener('resize', fitHeight);
         }
 
         // ------------------------------------------------------------------
@@ -187,6 +212,8 @@
 
             zen = on;
             document.body.classList.toggle('moflow-zen', on);
+            // 全屏里 body 之外的滚动容器（html）也要锁住，否则页面仍能滚 \n            // 那 100 多 px 的溢出（手机上手势会把整个编辑区带走）
+            root.classList.toggle('moflow-zen-lock', on);
             btn.innerHTML = '<i class="fas ' + (on ? 'fa-compress' : 'fa-expand') + '" aria-hidden="true"></i>';
             btn.title = on ? TEXT_EXIT : TEXT_ZEN;
             btn.setAttribute('aria-label', btn.title);
@@ -195,6 +222,11 @@
                 // 全屏里高度由 CSS 接管（min-height 铺满），先把内联高度清掉
                 ta.style.height = '';
                 ta.style.overflowY = '';
+                var pv = document.getElementById('wmd-preview');
+
+                if (pv) {
+                    pv.style.height = '';
+                }
                 if (typeof ta.focus === 'function') {
                     ta.focus();
                 }
@@ -267,16 +299,12 @@
 
         mountBtn(0);
 
-        // 初始高度：窄屏按内容算，桌面用模板给的 editorSize
+        // 初始高度：窄屏铺满视口剩余，桌面用模板给的 editorSize
         // （function 声明会提升，上面 addEventListener 里可以直接引用）
         function onViewportChange () {
-            if (narrow.matches) {
-                grow();
-            } else {
-                root.classList.remove('moflow-autogrow');
-                ta.style.height = DESKTOP_HEIGHT + 'px';
-                ta.style.overflowY = '';
-            }
+            root.classList.remove('moflow-autogrow');
+            ta.style.overflowY = '';
+            fitHeight();
         }
 
         onViewportChange();
@@ -1044,9 +1072,16 @@ $(document).ready(function () {
             adjustToolbarHeight();
 
             if (isPreview) {
-                // 非全屏下清除内联高度，交回样式表控制
-                if (!isFullScreen) {
-                    preview.css('height', '');
+                // 预览区跟正文同高（长文在预览里滚）；全屏与 zen 里由 CSS flex 接管
+                if (!isFullScreen && !document.body.classList.contains('moflow-zen')) {
+                    // 切到预览时正文已被隐藏，offsetHeight 是 0；内联高度还在，优先用它
+                    var h = parseFloat(textarea[0].style.height)
+                        || parseFloat(textarea[0].dataset.fitHeight)
+                        || textarea[0].offsetHeight;
+
+                    if (h > 0) {
+                        preview[0].style.height = h + 'px';
+                    }
                 }
 
                 // 渲染 LaTeX 公式并同步滚动
