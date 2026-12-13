@@ -4,7 +4,8 @@
 
 - 前台主题、安装说明与完整改动记录：[WoamHuman/MoFlow](https://github.com/WoamHuman/MoFlow)
 - 演示站：<https://demo.baicat.me>
-- 版本：2.9.14（基于 BooAdmin 1.3.8 改写）
+- 后台演示：<https://demo.baicat.me/admin/>，游客账号 `guest` / `moflow-guest`（只读权限，能看不能改）
+- 版本：2.9.18（基于 BooAdmin 1.3.8 改写）
 
 <p>
   <a href="docs/preview-light.md"><img src="docs/assets/btn-light.svg" alt="浅色展示"></a>
