@@ -6,7 +6,16 @@
 - 演示站：<https://demo.baicat.me>
 - 版本：2.9.11（基于 BooAdmin 1.3.8 改写）
 
-![后台撰写页](docs/screenshots/admin-editor-desktop.jpg)
+<p>
+  <a href="docs/preview-light.md"><img src="docs/assets/btn-light.svg" alt="浅色展示"></a>
+  <a href="docs/preview-dark.md"><img src="docs/assets/btn-dark.svg" alt="深色展示"></a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/admin-editor-dark-desktop.jpg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/admin-editor-desktop.jpg">
+  <img alt="后台撰写页，随系统深浅色切换" src="docs/screenshots/admin-editor-desktop.jpg">
+</picture>
 
 撰写页的几个要点：
 
@@ -14,7 +23,11 @@
 - 正文随内容自动增高，也可拖右下角抓手；高度在切换预览、进出全屏后保留。
 - 撰写 / 预览同页切换，操作条吸顶，窄屏无横向滚动。
 
-![zen 全屏写作](docs/screenshots/admin-zen-desktop.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/admin-zen-dark-desktop.jpg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/admin-zen-desktop.jpg">
+  <img alt="zen 全屏写作，随系统深浅色切换" src="docs/screenshots/admin-zen-desktop.jpg">
+</picture>
 
 ## 安装
 

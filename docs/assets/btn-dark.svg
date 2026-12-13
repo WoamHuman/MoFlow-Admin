@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="118" height="34" viewBox="0 0 118 34">
+  <rect x="0.5" y="0.5" width="117" height="33" rx="7" fill="#151310" stroke="#3d362c"/>
+  <path d="M22 9 A8 8 0 1 0 22 25 A11 11 0 0 1 22 9 Z" fill="#e6604a"/>
+  <text x="38" y="22" font-family="-apple-system, 'Segoe UI', 'Noto Sans SC', sans-serif" font-size="13" fill="#ede8df">深色展示</text>
+</svg>
