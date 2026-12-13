@@ -114,8 +114,23 @@
 
         if (handle) {
             var dragging = false;
+            var armed = false;
+            var holdTimer = null;
+            var startX = 0;
             var startY = 0;
             var startH = 0;
+            // 长按 360ms 才进入拖拽：手指一落下就改高度太容易误触，
+            // 长按期间手指移动超过 8px 判为滑动/误触，直接取消。
+            var HOLD_MS = 360;
+            var MOVE_TOLERANCE = 8;
+
+            function clearHold () {
+                if (holdTimer) {
+                    clearTimeout(holdTimer);
+                    holdTimer = null;
+                }
+                handle.classList.remove('is-arming');
+            }
 
             handle.addEventListener('pointerdown', function (e) {
                 // 鼠标沿用 Typecho 原实现，避免两套逻辑同时改高度
@@ -123,27 +138,58 @@
                     return;
                 }
                 e.preventDefault();
-                dragging = true;
+                startX = e.clientX;
                 startY = e.clientY;
                 startH = ta.offsetHeight;
-                if (handle.setPointerCapture) {
-                    handle.setPointerCapture(e.pointerId);
-                }
+                armed = false;
+                handle.classList.add('is-arming');
+
+                holdTimer = setTimeout(function () {
+                    holdTimer = null;
+                    armed = true;
+                    handle.classList.remove('is-arming');
+                    handle.classList.add('is-armed');
+
+                    // 轻微震动提示「可以拖了」，不支持的设备静默跳过
+                    if (navigator.vibrate) {
+                        try {
+                            navigator.vibrate(12);
+                        } catch (err) {}
+                    }
+                    if (handle.setPointerCapture && e.pointerId !== undefined) {
+                        try {
+                            handle.setPointerCapture(e.pointerId);
+                        } catch (err) {}
+                    }
+                }, HOLD_MS);
             });
 
             handle.addEventListener('pointermove', function (e) {
-                if (!dragging) {
+                if (!armed) {
+                    // 长按还没到时间手指先动了：当滑动处理，取消武装
+                    if (holdTimer && (Math.abs(e.clientX - startX) > MOVE_TOLERANCE
+                        || Math.abs(e.clientY - startY) > MOVE_TOLERANCE)) {
+                        clearHold();
+                    }
                     return;
                 }
+
+                dragging = true;
                 var next = Math.max(100, startH + (e.clientY - startY));
                 ta.style.height = next + 'px';
             });
 
             function endDrag (e) {
-                if (!dragging) {
+                clearHold();
+                handle.classList.remove('is-armed');
+
+                if (!armed && !dragging) {
                     return;
                 }
+
+                armed = false;
                 dragging = false;
+
                 if (handle.releasePointerCapture && e.pointerId !== undefined) {
                     try {
                         handle.releasePointerCapture(e.pointerId);

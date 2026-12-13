@@ -3729,14 +3729,83 @@ main.write-screen .moflow-editor-shell {
 #wmd-preview {
   margin-top: 8px !important;
 }
+/* 预览的标题样式对齐前台文章：前台 h2 不用下划线，而是在字身下半截垫一层
+   朱砂色带（md.css 的 box-shadow inset）；预览原来画 border-bottom，
+   看起来是一条分割线，和真实文章对不上。h1 前台也没有下划线。 */
+#wmd-preview h1,
+#wmd-preview h2 {
+  font-family: "Noto Serif SC", "Songti SC", "Source Han Serif SC", SimSun, Georgia, serif;
+  font-weight: 600;
+  /* line-height 必须跟前台 h2 一致（1.45）。预览继承 1.8，盒子更高，
+     色带会掉到字下方变成一条横杠。 */
+  line-height: 1.45;
+  letter-spacing: -.01em;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+#wmd-preview h1 {
+  font-size: 2em;
+}
+#wmd-preview h2 {
+  font-size: 1.6em;
+  width: fit-content;
+  max-width: 100%;
+  padding-left: 4px;
+  padding-right: 4px;
+  box-shadow: inset 0 -.42em 0 0 rgba(200, 66, 44, .1);
+}
+html[data-theme="dark"] #wmd-preview h2 {
+  box-shadow: inset 0 -.42em 0 0 rgba(224, 82, 60, .15);
+}
 @media (max-width: 767px) {
   #text {
     -webkit-overflow-scrolling: touch;
   }
 }
-/* 桌面保留 350px + 内滚（Typecho 习惯），抓手可拖 */
-.resize {
+/* 抓手：做成一颗能认出来的「抓条」——64×24 圆角胶囊 + 三条朱砂线。
+   选择器跟着 style.css 用 #wmd-editarea .resize（同特异性、后加载才盖得住
+   它写死的 width:60px / border），触屏 24px 高好落点；
+   拖拽要长按 360ms 才武装（editor-js.php），避免一滑就误改高度。 */
+#wmd-editarea .resize {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 24px;
+  margin: 8px auto 2px;
+  padding: 0;
+  border: 1px solid var(--booadmin-border);
+  border-radius: 12px;
+  background: var(--booadmin-surface-2);
+  cursor: row-resize;
   touch-action: none; /* 补 pointer 拖拽时不要让页面跟着滚 */
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+#wmd-editarea .resize i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 2px;
+  margin: -1px 0 0 -12px;
+  background: var(--booadmin-accent);
+  border-radius: 1px;
+  opacity: .62;
+  box-shadow: 0 -6px 0 var(--booadmin-accent), 0 6px 0 var(--booadmin-accent);
+  transition: opacity .16s ease;
+}
+#wmd-editarea .resize:hover,
+#wmd-editarea .resize.is-arming,
+#wmd-editarea .resize.is-armed {
+  background: var(--booadmin-surface);
+  border-color: var(--booadmin-accent);
+}
+#wmd-editarea .resize:hover i,
+#wmd-editarea .resize.is-arming i,
+#wmd-editarea .resize.is-armed i {
+  opacity: 1;
+}
+#wmd-editarea .resize.is-armed {
+  box-shadow: 0 0 0 2px var(--booadmin-accent);
 }
 
 /* 30.3 专注全屏：只把「工具栏 + 正文」铺满视口 —— 手机上一屏里标题、固定链接、
@@ -3816,6 +3885,13 @@ body.moflow-zen #text {
   min-height: 0;
   height: auto !important;
   overflow-y: auto !important;
+}
+/* 全屏里去掉工具栏底部那条硬线：它紧贴「撰写 / 预览」下沿，
+   正文一滚就把文字和线叠在一起，和文章自己的分隔线也不是一套。
+   沉浸式布局靠留白分区，不要横线。 */
+body.moflow-zen #wmd-button-bar {
+  border-bottom: 0;
+  padding-bottom: 4px;
 }
 body.moflow-zen #wmd-preview {
   flex: 1 1 auto;
