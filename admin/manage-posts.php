@@ -278,8 +278,9 @@ $isAllPosts = ('on' == $request->get('__typecho_all_posts') || 'on' == \Typecho\
                                             </div>
                                         </div>
                                         <a href="<?php $options->adminUrl('manage-comments.php?cid=' . ($post['parentId'] ? $post['parentId'] : $post['cid'])); ?>" 
-                                           class="card-comment-badge flex-shrink-0 <?php echo $post['commentsNum'] > 0 ? 'bg-discord-accent text-white' : 'bg-gray-100 text-gray-500'; ?>">
-                                            <?php echo $post['commentsNum']; ?>
+                                           class="card-comment-badge flex-shrink-0 <?php echo $post['commentsNum'] > 0 ? 'bg-discord-accent text-white' : 'bg-gray-100 text-gray-500'; ?>"
+                                           aria-label="<?php echo htmlspecialchars(_t('评论数 %d', $post['commentsNum']), ENT_QUOTES, 'UTF-8'); ?>">
+                                            <i class="far fa-comment" aria-hidden="true"></i><?php echo $post['commentsNum']; ?>
                                         </a>
                                     </div>
                                     

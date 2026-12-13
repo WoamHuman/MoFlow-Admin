@@ -164,13 +164,33 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
                                 $permalink
                             );
                         }
-                        $input = '<input type="text" id="slug" name="slug" autocomplete="off" value="' . htmlspecialchars($post->slug ?? '') . '" class="mono border-b border-gray-300 focus:border-discord-accent focus:outline-none px-2 py-2 text-sm w-48" style="min-height: 28px;" />';
+                        $input = '<input type="text" id="slug" name="slug" autocomplete="off" value="' . htmlspecialchars($post->slug ?? '') . '" class="mono border-b border-gray-300 focus:border-discord-accent focus:outline-none px-2 py-2 text-sm" style="min-height: 28px;" />';
+                        /* 单行显示：{slug} 之前的前缀可省略号收缩，输入框与后缀固定不缩。
+                           手机上原先整行折成两行（"http://" 独占一行），长文里很占地方。 */
+                        $parts = preg_split('/\{slug\}/i', $permalink, 2);
+                        $permalinkPrefix = $scheme . '://' . ($parts[0] ?? '');
+                        $permalinkSuffix = $parts[1] ?? '';
+                        $permalinkFull = $permalinkPrefix . ($post->have() ? strval($post->slug) : '') . $permalinkSuffix;
                         ?>
-                        <p class="text-sm text-discord-muted flex items-center mb-4 font-mono">
+                        <p class="moflow-permalink text-sm text-discord-muted mb-4 font-mono">
                              <i class="fas fa-link mr-2 text-gray-400"></i>
-                             <span class="mr-1"><?php echo $scheme . '://'; ?></span>
-                             <span class="truncate"><?php echo preg_replace("/\{slug\}/i", $input, $permalink); ?></span>
+                             <span class="permalink-line">
+                               <span class="permalink-prefix" title="<?php echo htmlspecialchars($permalinkFull, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($permalinkPrefix, ENT_QUOTES, 'UTF-8'); ?></span>
+                               <?php echo $input; ?><span class="permalink-suffix"><?php echo htmlspecialchars($permalinkSuffix, ENT_QUOTES, 'UTF-8'); ?></span>
+                             </span>
                         </p>
+                        <script>
+                        /* 点前缀展开/收起：默认单行省略，展开后允许折行完整看路径 */
+                        (function () {
+                            var p = document.querySelector('.moflow-permalink');
+                            if (!p) return;
+                            var pre = p.querySelector('.permalink-prefix');
+                            if (!pre) return;
+                            pre.addEventListener('click', function () {
+                                p.classList.toggle('is-expanded');
+                            });
+                        })();
+                        </script>
 
                         <!-- Editor -->
                         <div class="editor-container pt-4">
@@ -288,7 +308,7 @@ $post = \Widget\Contents\Post\Edit::alloc()->prepare();
 
                                 <div class="moflow-write-field group">
                                     <label for="tags" class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 group-focus-within:text-discord-accent transition-colors"><?php _e('标签'); ?></label>
-                                    <input id="tags" name="tags" type="text" value="<?php $post->have() ? $post->tags(',', false) : ''; ?>" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:border-discord-accent focus:bg-white focus:ring-2 focus:ring-discord-accent/10 transition-all"/>
+                                    <input id="tags" name="tags" type="text" value="<?php $post->have() ? $post->tags(',', false) : ''; ?>" placeholder="<?php _e('输入标签，回车添加'); ?>" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:border-discord-accent focus:bg-white focus:ring-2 focus:ring-discord-accent/10 transition-all"/>
                                 </div>
 
                                 <?php \Typecho\Plugin::factory('admin/write-post.php')->call('option', $post); ?>

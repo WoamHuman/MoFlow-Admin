@@ -244,7 +244,10 @@ if (!empty($recentMeta)) {
                     <?php if ($hasRecentActivity): ?>
                     <div class="moflow-trend">
                         <?php foreach ($days as $i => $day): ?>
-                        <div class="moflow-trend-cell" title="<?php echo htmlspecialchars(_t('%s · 文章 %d · 评论 %d', $day, $postsData[$i], $commentsData[$i]), ENT_QUOTES, 'UTF-8'); ?>">
+                        <?php $dayTotal = $postsData[$i] + $commentsData[$i]; ?>
+                        <div class="moflow-trend-cell" tabindex="0" title="<?php echo htmlspecialchars(_t('%s · 文章 %d · 评论 %d', $day, $postsData[$i], $commentsData[$i]), ENT_QUOTES, 'UTF-8'); ?>" aria-label="<?php echo htmlspecialchars(_t('%s，文章 %d 篇，评论 %d 条', $day, $postsData[$i], $commentsData[$i]), ENT_QUOTES, 'UTF-8'); ?>">
+                            <span class="moflow-trend-tip" aria-hidden="true"><?php echo htmlspecialchars(_t('%s · 文章 %d · 评论 %d', $day, $postsData[$i], $commentsData[$i]), ENT_QUOTES, 'UTF-8'); ?></span>
+                            <span class="moflow-trend-sum<?php echo $dayTotal > 0 ? '' : ' is-zero'; ?>"><?php echo $dayTotal > 0 ? $dayTotal : '·'; ?></span>
                             <div class="moflow-trend-bars">
                                 <i class="moflow-trend-bar<?php echo $postsData[$i] > 0 ? '' : ' is-zero'; ?>" style="height: <?php echo round($postsData[$i] / $trendMax * 100); ?>%"></i>
                                 <i class="moflow-trend-bar is-comments<?php echo $commentsData[$i] > 0 ? '' : ' is-zero'; ?>" style="height: <?php echo round($commentsData[$i] / $trendMax * 100); ?>%"></i>

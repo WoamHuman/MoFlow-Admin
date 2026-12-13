@@ -36,6 +36,8 @@
   --booadmin-text: #1c1916;
   --booadmin-muted: #5f584d;
   --booadmin-placeholder: #8f877c;
+  /* 输入框占位文字要读得清：3.4:1 的旧值只够当装饰，这里单列一档（≈4.7:1） */
+  --booadmin-placeholder-strong: #776e61;
 
   --booadmin-on-accent: #fff8f4;
   --booadmin-control-bg: #f1ebe1;
@@ -160,6 +162,7 @@ html[data-theme="dark"] {
   --booadmin-text: #ede8df;
   --booadmin-muted: #cac2b6;
   --booadmin-placeholder: #8f877b;
+  --booadmin-placeholder-strong: #a89f92;
 
   --booadmin-on-accent: #0c0908;
   --booadmin-control-bg: #1d1a16;
@@ -988,7 +991,8 @@ input#title:focus {
    外扩的那 3px 左右两侧正好被裁掉，只剩上下两条 —— 看起来像画歪的边框。
    改成向内画，四边完整。 */
 .editor-container textarea:focus {
-  box-shadow: inset 0 0 0 3px var(--booadmin-focus-ring) !important;
+  /* 3px 半透明朱砂在纸面上像一条暗红胶带；收成 1px 实色朱砂，仍能看出焦点 */
+  box-shadow: inset 0 0 0 1px var(--booadmin-accent) !important;
 }
 
 /* 写作页常驻操作条（由 admin/write-post.php 输出） */
@@ -1030,8 +1034,77 @@ input#title:focus {
   box-shadow: none !important;
 }
 
-/* 永久链接预览：slug 输入框固定 w-48、外层 nowrap，容器一窄就把 input 顶出去。
- * 允许折行、允许 input 收缩；不折行时布局与原来一致。 */
+/* 永久链接预览：原先 slug 输入框固定 w-48、外层 nowrap，容器一窄就把 input 顶出去；
+ * 之前的修法是允许折行，结果是手机上 "http://" 独占一行、路径再折两行。
+ * 现在改成单行：前缀用省略号收缩，输入框与后缀固定宽度，点前缀可展开看全路径（2.9.17）。 */
+.moflow-permalink {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+.moflow-permalink > .permalink-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.moflow-permalink .permalink-prefix {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.moflow-permalink .permalink-suffix {
+  flex: 0 0 auto;
+}
+/* BooAdmin 把 #slug 包进一个 autosize 容器（隐藏 pre 撑宽 + input 绝对定位填满），
+   容器本身是 flex 项，不给定宽就会顶出整行、还带上 pre 的 38px 高度 */
+.moflow-permalink .permalink-line > div {
+  flex: 0 0 auto;
+  width: 7rem;
+  max-width: 40vw;
+}
+.moflow-permalink .permalink-line > div > pre {
+  height: 26px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.moflow-permalink input#slug {
+  width: 100% !important;
+  max-width: 100%;
+  /* 只留一条下划线：这一格是「可改的地址片段」，不该长成一个按钮 */
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--booadmin-border) !important;
+  border-radius: 0 !important;
+  padding: 0 2px !important;
+  height: 26px;
+  box-shadow: none !important;
+}
+.moflow-permalink input#slug:focus {
+  border-bottom-color: var(--booadmin-accent) !important;
+  box-shadow: none !important;
+}
+.moflow-permalink.is-expanded {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+.moflow-permalink.is-expanded > .permalink-line {
+  flex-wrap: wrap;
+  row-gap: 0.375rem;
+  white-space: normal;
+}
+.moflow-permalink.is-expanded .permalink-prefix {
+  flex: 1 1 100%;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* 旧标记（已不再输出）保底：允许折行、输入框可收缩 */
 p.font-mono.flex.items-center {
   flex-wrap: wrap;
   row-gap: 0.375rem;
@@ -1429,6 +1502,15 @@ body:not(.body-100) {
 /* 15.1–15.3 原为旧控制台区块（.dashboard-card-* / .dashboard-comments-* /
  *  .stat-card-*）的收敛规则，标记已不输出这些类，随审计一并删除。 */
 
+/* 15.3a 占位文字：浏览器默认灰与 Tailwind 的 placeholder-gray-300（1.4:1）
+ *       在纸面上几乎看不见。统一走 --booadmin-placeholder-strong（浅色 4.7:1 / 深色 6.1:1）。 */
+::placeholder { color: var(--booadmin-placeholder-strong) !important; opacity: 1; }
+input.placeholder-gray-300::placeholder,
+textarea::placeholder,
+#title::placeholder,
+#text::placeholder,
+#tags::placeholder { color: var(--booadmin-placeholder-strong) !important; }
+
 /* 15.3b 编辑器「撰写 / 预览」：非当前 tab 继承链接色（朱砂），比当前 tab 还醒目。
  *       改成当前 tab 用正文色、其它 muted，hover 才回朱砂。 */
 #wmd-button-bar .wmd-edittab a {
@@ -1482,19 +1564,54 @@ header.h-16 #mobile-menu-btn i {
   line-height: 1;
 }
 #wmd-button-bar .wmd-button-row li {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   padding: 0 !important;
   margin: 0 !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  border-radius: 6px;
+  transition: background-color 0.14s var(--moflow-ease-out);
 }
+#wmd-button-bar .wmd-button-row li:hover {
+  background-color: var(--moflow-accent-soft);
+}
+/* 上游图标是一张 #999 单色雪碧图，在纸面上只有 2.7:1 —— 低于非文本 3:1 的下限，
+   B / I 那种细笔画看着更像禁用态。这里把雪碧图当遮罩用，颜色交还给 token：
+   常态 muted（6.7:1），hover 提亮到正文色，主题切换也跟着变量走。
+   mask 与 background 共用同一套 20px/300px 位移（逐钮写在下面）。 */
 #wmd-button-bar .wmd-button-row li span {
   width: 20px;
   height: 20px;
-  background-size: 20px 300px;
+  background-image: none !important;
+  background-color: var(--booadmin-muted);
+  -webkit-mask-image: url("../img/editor@2x.png");
+  mask-image: url("../img/editor@2x.png");
+  -webkit-mask-size: 20px 300px;
+  mask-size: 20px 300px;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transition: background-color 0.14s var(--moflow-ease-out);
 }
+#wmd-button-bar .wmd-button-row li:hover span {
+  background-color: var(--booadmin-text);
+}
+#wmd-bold-button span { -webkit-mask-position: 0 0; mask-position: 0 0; }
+#wmd-code-button span { -webkit-mask-position: 0 -20px; mask-position: 0 -20px; }
+#wmd-exit-fullscreen-button span { -webkit-mask-position: 0 -40px; mask-position: 0 -40px; }
+#wmd-fullscreen-button span { -webkit-mask-position: 0 -60px; mask-position: 0 -60px; }
+#wmd-heading-button span { -webkit-mask-position: 0 -80px; mask-position: 0 -80px; }
+#wmd-hr-button span { -webkit-mask-position: 0 -100px; mask-position: 0 -100px; }
+#wmd-image-button span { -webkit-mask-position: 0 -120px; mask-position: 0 -120px; }
+#wmd-italic-button span { -webkit-mask-position: 0 -140px; mask-position: 0 -140px; }
+#wmd-link-button span { -webkit-mask-position: 0 -160px; mask-position: 0 -160px; }
+#wmd-more-button span { -webkit-mask-position: 0 -180px; mask-position: 0 -180px; }
+#wmd-olist-button span { -webkit-mask-position: 0 -200px; mask-position: 0 -200px; }
+#wmd-quote-button span { -webkit-mask-position: 0 -220px; mask-position: 0 -220px; }
+#wmd-redo-button span { -webkit-mask-position: 0 -240px; mask-position: 0 -240px; }
+#wmd-ulist-button span { -webkit-mask-position: 0 -260px; mask-position: 0 -260px; }
+#wmd-undo-button span { -webkit-mask-position: 0 -280px; mask-position: 0 -280px; }
 /* display:inline-flex 的特异性高于 BooAdmin 的 #wmd-fullscreen-button / #wmd-exit-fullscreen-button
  * 上的 display:none，会把「全屏」入口和「退出全屏」一起露出来。
  * 上游 body.fullscreen 与本皮肤的 body.moflow-zen 是两套机制，并存会互相覆盖
@@ -2832,11 +2949,51 @@ div[style*="p-3"][style*="background-color"] {
   display: none;
 }
 .moflow-trend-cell {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   gap: 0.5rem;
   min-width: 0;
+  border-radius: 4px;
+  outline-offset: 2px;
+}
+/* 柱顶数值：0 的那天留「·」，读者才知道是当天没有内容、不是没数据 */
+.moflow-trend-sum {
+  font-family: var(--moflow-mono, "JetBrains Mono", Consolas, monospace);
+  font-size: 0.6875rem;
+  line-height: 1;
+  text-align: center;
+  color: var(--booadmin-muted);
+  font-variant-numeric: tabular-nums;
+}
+.moflow-trend-sum.is-zero {
+  color: var(--booadmin-placeholder);
+}
+/* 悬停/聚焦（手机点按即聚焦）给出当天完整读数；原生 title 在触屏上不出现 */
+.moflow-trend-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  z-index: 2;
+  transform: translate(-50%, 4px);
+  padding: 4px 8px;
+  border: 1px solid var(--booadmin-border);
+  border-radius: 6px;
+  background: var(--booadmin-surface);
+  color: var(--booadmin-text);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s var(--moflow-ease-out), transform 0.12s var(--moflow-ease-out);
+}
+.moflow-trend-cell:hover .moflow-trend-tip,
+.moflow-trend-cell:focus-visible .moflow-trend-tip,
+.moflow-trend-cell:focus .moflow-trend-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 .moflow-trend-bars {
   flex: 1 1 auto;
@@ -2983,25 +3140,25 @@ div[style*="p-3"][style*="background-color"] {
   }
 }
 
-/* 27.6 图表配色：朱砂 + 三档暖中性。
-   原来的红/绿/黄/红四色在饼图里互相抢，改成「一个强调色 + 三个中性色」；
-   饼图与页面图例都读这几个变量（ECharts 用 getComputedStyle 取）。 */
+/* 27.6 图表配色：朱砂 + 橄榄 + 赭金 + 中性。
+   上一版把「评论」与「待审」都压成暖灰，两档只差明度，图例上分不出来（深色 1.59:1）。
+   评论换回橄榄绿、待审保留唯一一档中性灰：色相分开了，也不新增抢眼的色块。 */
 :root {
   --booadmin-chart-posts: #c8422c;
-  --booadmin-chart-comments: #9a9186;
+  --booadmin-chart-comments: #6b7f56;
   --booadmin-chart-warn: #c9a86a;
   --booadmin-chart-danger: #5f584d;
 }
 html[data-theme="dark"] {
   --booadmin-chart-posts: #e0523c;
-  --booadmin-chart-comments: #8d857a;
+  --booadmin-chart-comments: #8aa47c;
   --booadmin-chart-warn: #c9a86a;
   --booadmin-chart-danger: #b3aa9d;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) {
     --booadmin-chart-posts: #e0523c;
-    --booadmin-chart-comments: #8d857a;
+    --booadmin-chart-comments: #8aa47c;
     --booadmin-chart-warn: #c9a86a;
     --booadmin-chart-danger: #b3aa9d;
   }
@@ -3597,6 +3754,24 @@ body.moflow-zen #wmd-editarea {
   overscroll-behavior: contain;
   padding: 0.75rem 1rem calc(2rem + env(safe-area-inset-bottom));
 }
+/* 桌面全屏：正文铺满 1440 视口时一行 100+ 字符，眼睛追不住。
+ * 收进 780px 并居中；手机不受影响（本来就窄）。 */
+@media (min-width: 900px) {
+  body.moflow-zen #wmd-editarea {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    padding-left: 0;
+    padding-right: 0;
+  }
+    /* zen 里不再画粗内环：1px 朱砂细线，对比 5.8:1，也不抢正文 */
+  body.moflow-zen .editor-container textarea:focus {
+    box-shadow: inset 0 0 0 1px var(--booadmin-accent) !important;
+  }
+  body.moflow-zen #wmd-button-bar .wmd-button-row {
+    justify-content: center;
+  }
+}
 body.moflow-zen #text {
   height: auto !important;
   min-height: 100%;
@@ -3886,4 +4061,70 @@ html[data-density="compact"] .content-card .card-header {
   .moflow-draft-notice .moflow-draft-notice-actions {
     margin-left: 1.625rem;
   }
+}
+
+/* -----------------------------------------------------------
+ * 31. 手机列表页（2026-12-14 / 2.9.17）
+ *     筛选区把搜索、分类下拉、筛选按钮各占一行，加上操作条就把首屏吃掉了：
+ *     390×844 下第一篇文章要到 275px 才开始。
+ *     这里把搜索与「筛选」并成一行，分类下拉独占第二行；操作条在手机上
+ *     去掉密度切换（桌面特性），一行放得下。
+ * ----------------------------------------------------------- */
+@media (max-width: 767px) {
+  form:has(.search-input-container) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  form:has(.search-input-container) .search-input-container {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  form:has(.search-input-container) .search-input-container input {
+    width: 100% !important;
+    min-width: 0;
+  }
+  /* 筛选按钮跟搜索框同一行、同高：之前它比搜索框矮一截，右缘也对不上 */
+  form:has(.search-input-container) > button[type="submit"] {
+    order: 2;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  form:has(.search-input-container) > select {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .operate-bar {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem !important;
+    gap: 0.375rem !important;
+  }
+  .operate-bar > div {
+    width: auto !important;
+    flex: 0 0 auto;
+    gap: 0.5rem !important;
+  }
+  /* 手机：密度切换（桌面特性）收起来；「选中项」批量菜单在没勾选任何一篇前不占位，
+     勾上之后才出现 —— 否则首屏永远是「全选 + 选中项 + 所有/我的」两行空按钮 */
+  .operate-bar .density-toggle { display: none !important; }
+  .operate-bar .booadmin-dropdown-toggle { display: none !important; }
+  form.operate-form:has(.card-checkbox:checked) .operate-bar .booadmin-dropdown-toggle,
+  form.operate-form:has(.typecho-table-select-all:checked) .operate-bar .booadmin-dropdown-toggle {
+    display: inline-flex !important;
+  }
+  .operate-bar .booadmin-dropdown-toggle {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+}
+
+/* 卡片评论数：数字前面补一个气泡图标，桌面/手机都认得出这是「评论」 */
+.content-card a.card-comment-badge[class] i {
+  margin-right: 0.25rem;
+  font-size: 0.75em;
 }
