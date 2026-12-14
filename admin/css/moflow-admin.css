@@ -3843,9 +3843,12 @@ body.moflow-zen .moflow-editor-shell {
   border: 0;
   border-radius: 0;
 }
-/* 全屏只留工具栏与正文：标题、固定链接、自定义字段都不进画面 */
+/* 全屏只留工具栏与正文：标题、固定链接、自定义字段都不进画面。
+   字段整组的折叠外壳是 details#moflow-fields-group，只藏内部 #custom-field
+   的话「自定义字段」那行标题还留在底部（页面创建页最明显）。 */
 body.moflow-zen #title,
 body.moflow-zen .moflow-editor-shell > p,
+body.moflow-zen #moflow-fields-group,
 body.moflow-zen #custom-field {
   display: none !important;
 }
